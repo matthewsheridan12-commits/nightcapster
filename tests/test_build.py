@@ -25,6 +25,18 @@ def prose(value) -> str:
     return squash(nc_markdown.plain_text(" ".join(str(value).split())))
 
 
+# The incidents whose own 'amount' text says "about" right before the US-dollar figure in
+# amount_usd, and the ones whose text does not. Listed by hand so that the build is checked
+# against a reading of the data, not against itself.
+ABOUT = {"2026-04-gemini-12k-tier-upgrade", "2026-04-google-cloud-18k-cloud-run"}
+EXACT = {"2026-02-gemini-82k", "2026-03-gemini-10k-maps-key", "2026-07-bedrock-14k-day"}
+
+
+def big_figure(inc: dict) -> str:
+    """The large US-dollar figure on an incident card, as the site should print it."""
+    return ("about " if inc["id"] in ABOUT else "") + build_site.format_usd(inc["amount_usd"])
+
+
 def card(html: str, anchor: str) -> str:
     m = re.search(rf'<article class="card provider" id="{anchor}".*?</article>', html, re.S)
     assert m, f"no card for {anchor}"
@@ -104,10 +116,71 @@ def test_home_shows_the_three_largest_incidents(site):
     html = (site / "index.html").read_text(encoding="utf-8")
     biggest = sorted(INCIDENTS["incidents"], key=lambda i: i["amount_usd"], reverse=True)[:3]
     shown = re.findall(r'<p class="figure">([^<]+)</p>', html)
-    assert shown == [build_site.format_usd(i["amount_usd"]) for i in biggest]
+    assert shown == [big_figure(i) for i in biggest]
     for inc in biggest:
         assert f'href="incidents/{inc["id"]}/"' in html
         assert squash(inc["amount"]) in squash(page_text(site / "index.html"))
+
+
+def test_a_converted_dollar_figure_is_shown_as_about(site):
+    """Where an incident's own amount text calls its US-dollar figure "about", the big figure says so too."""
+    assert ABOUT | EXACT == {i["id"] for i in INCIDENTS["incidents"]}, "an incident was added or removed; sort it into ABOUT or EXACT"
+    by_id = {i["id"]: i for i in INCIDENTS["incidents"]}
+    assert "(reported as about US$12,000)" in by_id["2026-04-gemini-12k-tier-upgrade"]["amount"]
+    assert "(about US$18,391.78)" in by_id["2026-04-google-cloud-18k-cloud-run"]["amount"]
+
+    # The incident list shows all five.
+    html = (site / "incidents/index.html").read_text(encoding="utf-8")
+    shown = dict(re.findall(r'<h2><a href="([^"/]+)/">[^<]*</a></h2>\s*<p class="figure small">([^<]+)</p>', html))
+    assert set(shown) == set(by_id)
+    for inc in INCIDENTS["incidents"]:
+        assert shown[inc["id"]] == big_figure(inc), inc["id"]
+        assert shown[inc["id"]].startswith("about ") == (inc["id"] in ABOUT), inc["id"]
+
+    # The home page shows the three largest, worded the same way.
+    home = (site / "index.html").read_text(encoding="utf-8")
+    biggest = sorted(INCIDENTS["incidents"], key=lambda i: i["amount_usd"], reverse=True)[:3]
+    assert re.findall(r'<p class="figure">([^<]+)</p>', home) == [big_figure(i) for i in biggest]
+    assert {i["id"] for i in biggest} & ABOUT, "no converted figure is among the three largest any more"
+    assert {i["id"] for i in biggest} & EXACT
+
+
+@pytest.mark.parametrize("amount, usd, about", [
+    ("about AUD 17,000 (reported as about US$12,000); the follow-up article gives $17,000", 12000, True),
+    ("A$25,672.86 (about US$18,391.78) overnight, with a A$10 (about US$7) budget", 18391.78, True),
+    ("A$25,672.86 (about US$18,391.78) overnight, with a A$10 (about US$7) budget", 7, True),
+    ("$82,314.44 in 48 hours", 82314.44, False),
+    ("$14,000 in a single day", 14000, False),
+    # "about" before a different dollar figure, or before a figure in another currency, does not count.
+    ("$10,138 charged to a credit card; about $3,000 then $5,000 more within minutes, per the customer", 10138, False),
+    ("about A$10 (US$7)", 10, False),
+    ("about A$10 (US$7)", 7, False),
+    ("about US$12,000.50", 12000, False),
+    ("about US$120,000", 12000, False),
+    ("about $12,000", 12000, True),               # a bare dollar sign is a US dollar in this dataset
+    ("roundabout US$12,000", 12000, False),
+])
+def test_about_is_read_from_the_amount_text(amount, usd, about):
+    assert build_site.usd_is_approximate(amount, usd) is about
+
+
+def test_about_follows_the_amount_text(repo, tmp_path):
+    """Nothing is typed twice: take "about" out of the amount text and it leaves the big figure."""
+    path = repo / "incidents/incidents.yaml"
+    text = path.read_text(encoding="utf-8")
+    assert "(about US$18,391.78)" in text and '"$14,000 in a single day"' in text
+    text = text.replace("(about US$18,391.78)", "(US$18,391.78)").replace('"$14,000 in a single day"', '"about $14,000 in a single day"')
+    path.write_text(text, encoding="utf-8")
+    for name in ("2026-04-google-cloud-18k-cloud-run.md", "2026-07-bedrock-14k-day.md"):
+        page = repo / "incidents" / name
+        page.write_text(page.read_text(encoding="utf-8").replace("(about US$18,391.78)", "(US$18,391.78)")
+                        .replace("$14,000 in a single day", "about $14,000 in a single day"), encoding="utf-8")
+    out = tmp_path / "out"
+    assert build(repo, out) == 0
+    for page in ("index.html", "incidents/index.html"):
+        figures = re.findall(r'<p class="figure(?: small)?">([^<]+)</p>', (out / page).read_text(encoding="utf-8"))
+        assert "US$18,391.78" in figures and "about US$18,391.78" not in figures, page
+        assert "about US$14,000" in figures and "US$14,000" not in figures, page
 
 
 def test_home_shows_version_and_dates(site):

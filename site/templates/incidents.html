@@ -10,7 +10,7 @@
     {% for inc in incidents %}
     <li class="card">
       <h2><a href="{{ url(inc.path) }}">{{ inc.title }}</a></h2>
-      <p class="figure small">{{ inc.amount_usd | usd }}</p>
+      <p class="figure small">{% if inc.amount_usd_about %}about {% endif %}{{ inc.amount_usd | usd }}</p>
       <p class="figure-note">{{ inc.amount }}</p>
       <dl class="mini">
         <div><dt>Provider</dt><dd>{{ inc.provider }}</dd></div>

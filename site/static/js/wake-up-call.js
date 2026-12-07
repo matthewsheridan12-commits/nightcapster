@@ -23,6 +23,9 @@
   var rateError = document.getElementById("wake-rate-error");
   var summary = document.getElementById("wake-summary");
   var figures = document.getElementById("wake-figures");
+  var compare = document.getElementById("wake-compare");
+  var cites = document.getElementById("wake-cites");
+  var citesList = document.getElementById("wake-cites-list");
   var best = document.getElementById("wake-best");
   var bestText = document.getElementById("wake-best-text");
   var notes = document.getElementById("wake-notes");
@@ -240,6 +243,14 @@
     return formatUsd(result.amount) + (result.unknownOvershoot ? " plus an unknown overshoot" : "");
   }
 
+  // One sentence that sets a figure beside the same rate with nothing stopping spend, or null
+  // when this setup's figure is not lower than the rate times the time.
+  function comparisonText(result) {
+    if (result.amount === null || !(cents(result.amount) < cents(result.free))) return null;
+    return "With nothing stopping spend, " + hoursText(result.hours) + " at this rate would be " +
+      formatUsd(result.free) + ". In this setup it is " + figureText(result) + ".";
+  }
+
   function unique(list) {
     return list.filter(function (item, index) { return list.indexOf(item) === index; });
   }
@@ -285,7 +296,7 @@
           if (!box.checked) return;
           now.choices[s.id] = option.id;
           showSetup();
-          render();
+          render(true);
         });
         var label = el("label", option.label);
         label.htmlFor = box.id;
@@ -314,7 +325,7 @@
       box.value = now.typed[a.id] || "";
       box.addEventListener("input", function () {
         now.typed[a.id] = box.value;
-        render();
+        render(false);
       });
       add(field, label, box, hint, problem);
       setup.appendChild(field);
@@ -444,7 +455,31 @@
     return item;
   }
 
-  function card(provider, choices, result, rate) {
+  // What a figure is cited to, apart from the spend rate: the fields it rests on, and whether
+  // a cap or balance amount that was typed is part of it. A figure not worked out yet rests on nothing.
+  function citedBy(provider, choices, result) {
+    if (result.state === "needs_amount") return { fields: [], typed: false };
+    var stop = result.binding ? stopById(provider, result.binding) : null;
+    return { fields: citedFields(provider, choices, result),
+             typed: !!stop && stop.ceiling.some(function (term) { return !!term.amount; }) };
+  }
+
+  // True when every window is cited to the same fields, so the citation can be shown once.
+  function sameCitations(list) {
+    function key(cited) { return cited.fields.slice().sort().join(" ") + (cited.typed ? " +typed" : ""); }
+    return list.every(function (cited) { return key(cited) === key(list[0]); });
+  }
+
+  function addCitations(list, provider, cited) {
+    if (cited.fields.length) list.appendChild(citation(provider, cited.fields));
+    if (cited.typed) {
+      list.appendChild(el("li", "Cap or balance amount: typed by you, or the documented maximum where you typed nothing."));
+    }
+  }
+
+  // A result card. 'cited' is what this figure is cited to, or null when the citation is the
+  // same for every window and is shown once under the cards. The spend-rate line stays in the card.
+  function card(provider, result, rate, cited) {
     var item = el("li");
     item.dataset.hours = String(result.hours);
     item.dataset.state = result.state;
@@ -457,18 +492,19 @@
     if (result.unknownOvershoot) amount.appendChild(el("span", "plus an unknown overshoot", "wake-plus"));
     item.appendChild(amount);
     item.appendChild(el("p", why(provider, result, rate), "wake-why"));
-    item.appendChild(el("p", "Where this comes from", "cite-head"));
-    var list = el("ul", null, "cites");
+    if (cited) item.appendChild(el("p", "Where this comes from", "cite-head"));
+    var list = el("ul", null, cited ? "cites" : "cites cites-rate");
     list.appendChild(rateCitation());
-    if (result.state !== "needs_amount") {
-      list.appendChild(citation(provider, citedFields(provider, choices, result)));
-      var stop = result.binding ? stopById(provider, result.binding) : null;
-      if (stop && stop.ceiling.some(function (term) { return !!term.amount; })) {
-        list.appendChild(el("li", "Cap or balance amount: typed by you, or the documented maximum where you typed nothing."));
-      }
-    }
+    if (cited) addCitations(list, provider, cited);
     item.appendChild(list);
     return item;
+  }
+
+  // The citation for all three figures, shown once under the cards, or nothing when each card has its own.
+  function describeCitations(provider, cited) {
+    clear(citesList);
+    if (cited) addCitations(citesList, provider, cited);
+    cites.hidden = !citesList.firstChild;
   }
 
   function describeBest(provider, found) {
@@ -507,6 +543,12 @@
     }
     bestText.textContent = text;
     best.hidden = false;
+  }
+
+  function describeComparison(base) {
+    var text = base ? comparisonText(base) : null;
+    compare.textContent = text || "";
+    compare.hidden = !text;
   }
 
   function describeNotes(provider, choices, rate, fields) {
@@ -554,16 +596,40 @@
     words.hidden = !fields.length;
   }
 
-  function quiet(message) {
-    summary.textContent = message;
+  // The sentence in #wake-summary is a live region: a screen reader reads it out each time
+  // its text changes. The figures on the page change with every keystroke, but the sentence
+  // waits until typing pauses, so it is read out once and not once for each character. The
+  // button, a choice and a change of provider say it right away.
+  var PAUSE = 500;             // milliseconds after the last keystroke
+  var waiting = null;          // the timer for a sentence that has not been said yet
+  var sentence = "";           // what the live region says next
+
+  function say() {
+    waiting = null;
+    if (summary.textContent !== sentence) summary.textContent = sentence;
+  }
+
+  function announce(text, rightAway) {
+    sentence = text;
+    if (waiting !== null) clearTimeout(waiting);
+    if (rightAway) say();
+    else waiting = setTimeout(say, PAUSE);
+  }
+
+  function quiet(message, rightAway) {
+    announce(message, rightAway);
     figures.hidden = true;
+    describeComparison(null);
+    describeCitations(null, null);
     best.hidden = true;
     notes.hidden = true;
     words.hidden = true;
     clear(figures);
   }
 
-  function render() {
+  // Work out the figures and show them. 'rightAway' is false while the visitor is typing:
+  // the figures still change at once, and only the sentence in the live region waits.
+  function render(rightAway) {
     var now = current();
     var provider = now.provider;
     var amounts = readAmounts(now);
@@ -574,25 +640,29 @@
     if (badRate) rateBox.setAttribute("aria-invalid", "true");
     else rateBox.removeAttribute("aria-invalid");
     root.dataset.provider = provider.id;
-    if (rate === null) { quiet("Type a spend rate to see the figures."); return; }
-    if (badRate) { quiet("The spend rate is not a number above zero, so there are no figures yet."); return; }
-    if (amounts === null) { quiet("One of the amounts is not a number, so there are no figures yet."); return; }
+    if (rate === null) { quiet("Type a spend rate to see the figures.", rightAway); return; }
+    if (badRate) { quiet("The spend rate is not a number above zero, so there are no figures yet.", rightAway); return; }
+    if (amounts === null) { quiet("One of the amounts is not a number, so there are no figures yet.", rightAway); return; }
 
     var results = WINDOWS.map(function (hours) { return evaluate(provider, now.choices, amounts, rate, hours); });
+    var cited = results.map(function (result) { return citedBy(provider, now.choices, result); });
+    var once = sameCitations(cited);
     clear(figures);
     var fields = [];
-    results.forEach(function (result) {
-      figures.appendChild(card(provider, now.choices, result, rate));
-      if (result.state !== "needs_amount") {
-        citedFields(provider, now.choices, result).forEach(function (field) {
-          if (fields.indexOf(field) === -1) fields.push(field);
-        });
-      }
+    results.forEach(function (result, index) {
+      figures.appendChild(card(provider, result, rate, once ? null : cited[index]));
+      cited[index].fields.forEach(function (field) {
+        if (fields.indexOf(field) === -1) fields.push(field);
+      });
     });
     figures.hidden = false;
-    summary.textContent = provider.short_name + " at " + formatRate(rateBox.value) + " an hour, in this setup: " +
-      results.map(function (result) { return figureText(result) + " after " + hoursText(result.hours); }).join("; ") + ".";
-    describeBest(provider, bestSingleChange(provider, now.choices, amounts, rate));
+    describeCitations(provider, once ? cited[0] : null);
+    announce(provider.short_name + " at " + formatRate(rateBox.value) + " an hour, in this setup: " +
+      results.map(function (result) { return figureText(result) + " after " + hoursText(result.hours); }).join("; ") + ".",
+      rightAway);
+    var found = bestSingleChange(provider, now.choices, amounts, rate);
+    describeComparison(found.base);
+    describeBest(provider, found);
     describeNotes(provider, now.choices, rate, fields);
     describeWords(provider, fields);
   }
@@ -603,21 +673,21 @@
   // it moves to the answer, so a screen reader starts reading there.
   document.getElementById("wake-form").addEventListener("submit", function (event) {
     event.preventDefault();
-    render();
+    render(true);
     document.getElementById("wake-results-title").focus();
   });
-  providerBox.addEventListener("change", function () { buildSetup(); render(); });
-  rateBox.addEventListener("input", function () { rateFrom = null; render(); });
+  providerBox.addEventListener("change", function () { buildSetup(); render(true); });
+  rateBox.addEventListener("input", function () { rateFrom = null; render(false); });
   Array.prototype.slice.call(root.querySelectorAll("button.start")).forEach(function (button) {
     button.addEventListener("click", function () {
       rateBox.value = button.dataset.rate;
       rateFrom = button.dataset.incident;
-      render();
+      render(true);
       rateBox.focus();
     });
   });
 
   document.documentElement.classList.add("js");
   buildSetup();
-  render();
+  render(true);
 })();

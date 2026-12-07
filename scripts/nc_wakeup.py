@@ -1133,6 +1133,18 @@ def summary_text(provider: dict, rate: str, results: list[dict]) -> str:
     return f"{provider['short_name']} at {format_rate(rate)} an hour, in this setup: {figures}."
 
 
+def comparison_text(result: dict) -> str | None:
+    """One sentence that sets a figure beside the same rate with nothing stopping spend.
+
+    None when this setup's figure is not lower than the rate times the time: nothing stops
+    spend, no stop that is switched on is reached in the window, or an amount is not typed yet.
+    """
+    if result["amount"] is None or not cents(result["amount"]) < cents(result["free"]):
+        return None
+    return (f"With nothing stopping spend, {format_quantity(result['hours'], 'hours')} at this rate would be "
+            f"{format_usd(result['free'])}. In this setup it is {figure_text(result)}.")
+
+
 def _example(provider: dict, choices: dict, amounts: dict, rate: str, label: str) -> dict:
     values = {k: float(v) for k, v in amounts.items()}
     best = best_single_change(provider, choices, values, float(rate))
@@ -1146,6 +1158,7 @@ def _example(provider: dict, choices: dict, amounts: dict, rate: str, label: str
         "rate_shown": format_rate(rate),
         "summary": summary_text(provider, rate, results),
         "windows": [{**_public(r), "shown": figure_text(r)} for r in results],
+        "comparison": comparison_text(best["base"]),
         "best": ({"setting": best["best"]["setting"], "option": best["best"]["option"],
                   "amount": cents(best["best"]["result"]["amount"]),
                   "at_most": cents(best["best"]["result"]["at_most"]), "saving": best["best"]["saving"]}

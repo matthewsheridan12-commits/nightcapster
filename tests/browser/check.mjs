@@ -264,14 +264,47 @@ for (const path of pages) {
     const rate = document.getElementById('wake-rate');
     rate.value = ex.rate;
     fire(rate, 'input');
+    // The sentence in the live region waits for a pause in typing. The button says it right away.
+    document.getElementById('wake-form').requestSubmit();
     return {
       cards: [...document.querySelectorAll('#wake-figures > li')].map(li => ({ ...li.dataset })),
       // The figure as a visitor reads it: the amount, then any words that follow it.
       shown: [...document.querySelectorAll('#wake-figures > li .wake-amount')].map(p => [...p.childNodes].map(n => n.textContent).join(' ')),
       summary: document.getElementById('wake-summary').textContent,
       best: { ...document.getElementById('wake-best').dataset },
+      // The sentence under the cards that sets the 48-hour figure beside nothing stopping spend, or null when it is not showing.
+      compare: (box => (box && !box.hidden ? box.textContent : null))(document.getElementById('wake-compare')),
     };
   }, example);
+
+  // Where the page cites its figures. A citation names a data field, a source and the date it
+  // was read. It is either a list in each card, or one list under the cards when the three
+  // would say the same thing. Every card also keeps its own line about the spend rate.
+  const citations = page => page.evaluate(() => {
+    const complete = node => !!node && !!node.querySelector('code') && !!node.querySelector('time[datetime]') &&
+      !!node.querySelector('a[href^="https://"]');
+    const entry = node => [...node.querySelectorAll('.cites li')].filter(item => item.textContent.startsWith('Provider entry '));
+    const lines = node => [...node.querySelectorAll('.cites li')].map(item => item.textContent);
+    const block = document.getElementById('wake-cites');
+    const showing = !!block && !block.closest('[hidden]');
+    return {
+      shared: showing && entry(block).length === 1 && complete(entry(block)[0]),
+      heading: showing && block.querySelector('h3') ? block.querySelector('h3').textContent : '',
+      sharedLines: showing ? lines(block) : [],
+      sharedLinks: showing ? [...block.querySelectorAll('.cites a')].map(a => a.href) : [],
+      follows: showing && !!(document.getElementById('wake-figures').compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING),
+      cards: [...document.querySelectorAll('#wake-figures > li')].map(li => ({
+        state: li.dataset.state,
+        own: entry(li).length === 1 && complete(entry(li)[0]),
+        entries: entry(li).length,
+        lines: lines(li),
+        rate: lines(li).filter(text => text.startsWith('Spend rate: ')).length,
+        why: li.querySelector('.wake-why') ? li.querySelector('.wake-why').textContent : '',
+      })),
+    };
+  });
+  // A card with a figure is cited when its own list or the shared list is complete, and never by both.
+  const isCited = (card, cites) => (card.own ? !cites.shared && cites.sharedLines.length === 0 : cites.shared && card.entries === 0);
 
   // 6a. Every worked example the build published gives the same answer in the browser.
   {
@@ -279,8 +312,14 @@ for (const path of pages) {
     await page.goto(WAKE);
     let agree = 0;
     let worded = 0;
+    let compared = 0;
+    let cited = 0;
+    let sharedLists = 0;
+    let ownLists = 0;
+    const uncited = [];
     const differ = [];
     const misworded = [];
+    const miscompared = [];
     for (const ex of wakeExamples) {
       const seen = await show(page, ex);
       const want = ex.windows.map(w => [String(w.hours), w.state, money(w.amount), String(w.unknown_overshoot), money(w.at_most), w.binding ?? ''].join('|'));
@@ -294,6 +333,16 @@ for (const path of pages) {
       const wantShown = ex.windows.map(w => (w.state === 'needs_amount' ? 'Not worked out yet' : w.shown)).join(';');
       if (seen.summary === ex.summary && seen.shown.join(';') === wantShown && seen.summary.includes(` at ${ex.rate_shown} an hour, `)) worded += 1;
       else if (misworded.length < 3) misworded.push(`${ex.provider} (${ex.label}, rate ${ex.rate}): build "${ex.summary}" [${wantShown}]; browser "${seen.summary}" [${seen.shown.join(';')}]`);
+      // The sentence that compares the 48-hour figure with nothing stopping spend: the build's words, or no sentence.
+      if (seen.compare === ex.comparison) compared += 1;
+      else if (miscompared.length < 3) miscompared.push(`${ex.provider} (${ex.label}, rate ${ex.rate}): build "${ex.comparison}"; browser "${seen.compare}"`);
+      // Every figure has a citation, in its own card or in the one list under the cards.
+      const cites = await citations(page);
+      const figures = cites.cards.filter(c => c.state !== 'needs_amount');
+      if (cites.cards.length === 3 && figures.every(c => isCited(c, cites)) && cites.cards.every(c => c.rate === 1)) cited += 1;
+      else if (uncited.length < 3) uncited.push(`${ex.provider} (${ex.label}, rate ${ex.rate})`);
+      if (figures.length && cites.shared) sharedLists += 1;
+      if (figures.length && figures.every(c => c.own)) ownLists += 1;
       if (same) agree += 1;
       else if (differ.length < 3) differ.push(`${ex.provider} (${ex.label}, rate ${ex.rate}): build ${want.join(';')} best ${wantBest}; browser ${got.join(';')} best ${gotBest}`);
     }
@@ -301,6 +350,15 @@ for (const path of pages) {
       wakeExamples.length > 0 && agree === wakeExamples.length, `${agree} of ${wakeExamples.length}. ${differ.join(' // ')}`);
     behavior('the page words the rate and every figure as the build does, for every worked example',
       worded === wakeExamples.length, `${worded} of ${wakeExamples.length}. ${misworded.join(' // ')}`);
+    behavior('the page compares the 48-hour figure with nothing stopping spend as the build does, for every worked example',
+      compared === wakeExamples.length, `${compared} of ${wakeExamples.length}. ${miscompared.join(' // ')}`);
+    behavior('the worked examples cover a setup with that comparison and a setup without it',
+      wakeExamples.some(e => typeof e.comparison === 'string' && e.comparison.startsWith('With nothing stopping spend, ')) &&
+      wakeExamples.some(e => e.comparison === null));
+    behavior('every figure in every worked example has a citation, in its card or in one list under the cards',
+      cited === wakeExamples.length, `${cited} of ${wakeExamples.length}. ${uncited.join(' // ')}`);
+    behavior('the worked examples cover citations shown once and citations shown card by card',
+      sharedLists > 0 && ownLists > 0, `${sharedLists} shown once, ${ownLists} card by card`);
     behavior('the worked examples cover every provider', new Set(wakeExamples.map(e => e.provider)).size === wakeData.providers.length);
 
     // A rate is shown as it was typed, and a figure under one cent is never shown as zero.
@@ -330,7 +388,18 @@ for (const path of pages) {
     await page.locator('#wake-provider').selectOption('google');
     await page.locator(`button.start[data-incident="${incident.id}"]`).click();
     behavior('an incident button fills in the rate the incident implies', await page.locator('#wake-rate').inputValue() === incident.rate_text);
+    // The starting Google setup at that rate: the first tier cap, set beside nothing stopping spend.
+    const usd = value => 'US$' + value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const compare = page.locator('#wake-compare');
+    const wantCompare = `With nothing stopping spend, 48 hours at this rate would be ${usd(incident.amount_usd)}. ` +
+      `In this setup it is ${google.figures.tier1_cap.display} plus an unknown overshoot.`;
+    behavior('Gemini case: under the cards, the starting setup is compared with nothing stopping spend',
+      await compare.count() === 1 && await compare.isVisible() && await compare.innerText() === wantCompare &&
+      await page.evaluate(() => document.getElementById('wake-figures').nextElementSibling.id) === 'wake-compare',
+      `${await compare.count() ? await compare.textContent() : 'no #wake-compare'} against ${wantCompare}`);
     await page.locator('label[for="wake-set-tier-none"]').click();
+    behavior('Gemini case: with nothing stopping spend there is no comparison',
+      await compare.count() === 1 && await compare.isHidden() && await compare.textContent() === '');
     let shown = await cards(page);
     behavior('Gemini case: no cap, alerts only, at the reported rate gives the reported amount after 48 hours',
       shown.length === 3 && shown[2].hours === '48' && shown[2].state === 'no_stop' && shown[2].amount === money(incident.amount_usd),
@@ -410,11 +479,41 @@ for (const path of pages) {
     await page.locator('#wake-provider').selectOption('groq');
     const before = await page.locator('#wake-summary').innerText();
     await page.locator('#wake-rate').fill('250');
+    // The sentence follows once typing has paused.
+    await page.waitForFunction(text => document.getElementById('wake-summary').innerText !== text, before, { timeout: 5000 }).catch(() => {});
     const after = await page.locator('#wake-summary').innerText();
     behavior('the live region changes when the figures change', after !== before && after.includes('after 48 hours'), after);
-    const cited = await page.evaluate(() => [...document.querySelectorAll('#wake-figures > li')].map(li =>
-      !!li.querySelector('.cites code') && !!li.querySelector('.cites time[datetime]') && !!li.querySelector('.cites a[href^="https://"]')));
+    // The three windows rest on the same fields here, so the citation is shown once, under the cards.
+    const groq = provider('groq');
+    let cites = await citations(page);
+    let cited = cites.cards.map(c => isCited(c, cites));
     behavior('every figure names its data field, its source and the date it was read', cited.length === 3 && cited.every(Boolean), cited.join(','));
+    behavior('citations that are the same for all three windows are shown once, under the cards',
+      cites.shared && cites.follows && cites.heading === 'Where these figures come from' &&
+      cites.cards.every(c => c.entries === 0) && cites.sharedLines.length === 1 &&
+      cites.sharedLines[0].startsWith(`Provider entry ${groq.id}, `) &&
+      groq.sources.every(s => cites.sharedLinks.includes(s.url)) && cites.sharedLinks.length === groq.sources.length,
+      `heading "${cites.heading}"; ${cites.sharedLines.length} line(s) under the cards; ${cites.cards.map(c => c.entries).join(',')} in the cards`);
+    behavior('each card keeps its note on what stopped spend and its spend-rate line',
+      cites.cards.length === 3 && cites.cards.every(c => c.why.trim() !== '' && c.rate === 1 && c.lines.length === 1),
+      cites.cards.map(c => c.lines.length).join(','));
+    await scan(page, 'wake-up-call/ [citations shown once]');
+
+    // Where the windows rest on different things, each card keeps its own list.
+    const mixed = wakeExamples.find(e => e.provider === 'google' && e.windows[0].state === 'not_reached' && e.windows[2].binding === 'project_cap');
+    if (!mixed) fail('wake-up-call form', 'no worked example where one window is stopped by a typed cap and another is not');
+    else {
+      await show(page, mixed);
+      cites = await citations(page);
+      cited = cites.cards.map(c => isCited(c, cites));
+      const typedCap = cites.cards.map(c => c.lines.some(text => text.startsWith('Cap or balance amount: typed by you')));
+      behavior('every figure still has a citation when the windows cite different things', cited.length === 3 && cited.every(Boolean), cited.join(','));
+      behavior('citations that differ between windows stay in their own cards',
+        !cites.shared && cites.sharedLines.length === 0 && cites.cards.every(c => c.own && c.rate === 1 && c.why.trim() !== '') &&
+        typedCap.join(',') === 'false,true,true', `${cites.sharedLines.length} line(s) under the cards; typed cap cited: ${typedCap.join(',')}`);
+      await scan(page, 'wake-up-call/ [citations card by card]');
+      await show(page, { ...mixed, provider: 'groq', choices: {}, amounts: {}, rate: '250' });
+    }
     const typed = await page.locator('#wake-figures > li').first().locator('.cites li').first().innerText();
     behavior('a typed rate is labelled as an assumption', typed.includes('typed by you') && typed.includes('assumption'), typed);
     behavior('the model notice sits with the figures', (await page.locator('#wake-results').innerText()).includes(wakeData.notice));
@@ -431,6 +530,106 @@ for (const path of pages) {
     for (const p of problems) fail('wake-up-call form', p);
     await context.close();
   }
+
+  // 6c2. The live region is rewritten once typing pauses, not on every keystroke, so a screen
+  // reader announces the answer once. The page's clock is held still here, so nothing that
+  // waits can run until the check lets time pass.
+  {
+    const { context, page, problems } = await open();
+    const start = Date.now();
+    await page.clock.install({ time: start });
+    await page.goto(WAKE);
+    await page.clock.pauseAt(start + 60 * 60 * 1000);
+    const google = provider('google');
+    const usd = value => 'US$' + value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    await page.locator('#wake-provider').selectOption('google');
+    await page.locator('label[for="wake-set-tier-none"]').click();      // nothing stops spend: each figure is the rate times the time
+    await page.evaluate(() => {
+      const box = document.getElementById('wake-summary');
+      window.wakeUpdates = [];
+      new MutationObserver(() => window.wakeUpdates.push(box.textContent))
+        .observe(box, { childList: true, characterData: true, subtree: true });
+    });
+    const updates = () => page.evaluate(() => window.wakeUpdates.slice());
+
+    const typed = '1714.88';
+    const followed = [];
+    await page.locator('#wake-rate').focus();
+    for (let i = 1; i <= typed.length; i += 1) {
+      await page.keyboard.press(typed[i - 1]);
+      const first = (await cards(page))[0];
+      followed.push(!!first && first.hours === '1' && first.amount === money(Number(typed.slice(0, i))));
+    }
+    behavior('the figures follow every keystroke', typed.length === 7 && followed.every(Boolean), followed.join(','));
+    let seen = await updates();
+    behavior('the live region is not rewritten while a rate is being typed', seen.length === 0, `${seen.length} update(s) after ${typed.length} keystrokes`);
+    await page.clock.runFor(400);
+    seen = await updates();
+    behavior('the live region still waits 400 ms after the last keystroke', seen.length === 0, `${seen.length} update(s)`);
+    await page.clock.runFor(200);
+    seen = await updates();
+    const rate = Number(typed);
+    const wantSummary = `${google.short_name} at US$1,714.88 an hour, in this setup: ` +
+      wakeData.windows_hours.map(h => `${usd(Math.round(rate * h * 100) / 100)} after ${h} ${h === 1 ? 'hour' : 'hours'}`).join('; ') + '.';
+    behavior('typing a 7-character rate rewrites the live region once, not seven times', seen.length === 1, `${seen.length} update(s)`);
+    behavior('after the pause the live region gives the answer for the rate as typed',
+      await page.locator('#wake-summary').innerText() === wantSummary, `${await page.locator('#wake-summary').innerText()} against ${wantSummary}`);
+    await page.clock.runFor(5000);
+    behavior('nothing more is announced after the pause', (await updates()).length === 1, `${(await updates()).length} update(s)`);
+
+    // The button, a choice and a change of provider say the answer right away, and only once.
+    await page.keyboard.press('1');
+    await page.keyboard.press('Enter');
+    seen = await updates();
+    behavior('the button rewrites the live region right away',
+      seen.length === 2 && seen[1].includes(' at US$1,714.881 an hour, '), `${seen.length} update(s): ${seen[seen.length - 1]}`);
+    await page.clock.runFor(5000);
+    behavior('the answer the button gave is not announced again when the pause ends', (await updates()).length === 2, `${(await updates()).length} update(s)`);
+    await page.locator('label[for="wake-set-tier-t1"]').click();
+    seen = await updates();
+    behavior('a choice rewrites the live region right away',
+      seen.length === 3 && seen[2].includes(`${google.figures.tier1_cap.display} plus an unknown overshoot after 48 hours`), `${seen.length} update(s): ${seen[seen.length - 1]}`);
+    const groq = provider('groq');
+    await page.locator('#wake-provider').selectOption('groq');
+    seen = await updates();
+    behavior('a change of provider rewrites the live region right away',
+      seen.length === 4 && seen[3].startsWith(`${groq.short_name} at `), `${seen.length} update(s): ${seen[seen.length - 1]}`);
+    // An amount box waits for a pause too.
+    await page.locator('label[for="wake-set-limit-on"]').click();
+    const amountBox = page.locator('#wake-amount-limit_amount');
+    await amountBox.focus();
+    for (const key of '400') await page.keyboard.press(key);
+    const during = (await updates()).length;
+    await page.clock.runFor(600);
+    seen = await updates();
+    behavior('typing a cap amount rewrites the live region once, after the pause',
+      during === 5 && seen.length === 6 && seen[5].startsWith(`${groq.short_name} at `) && !seen[5].includes('not typed yet'),
+      `${during} before the pause, ${seen.length} after: ${seen[seen.length - 1]}`);
+    for (const p of problems) fail('wake-up-call live region', p);
+    await context.close();
+  }
+
+  // How the focused element shows that it has focus: an outline or a box-shadow, and the
+  // contrast of the outline against the page behind it.
+  const focusMark = page => page.evaluate(() => {
+    const el = document.activeElement;
+    const style = getComputedStyle(el);
+    const outlined = style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
+    const channels = color => color.match(/[\d.]+/g).slice(0, 3).map(Number);
+    const light = color => {
+      const [r, g, b] = channels(color).map(v => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const a = light(style.outlineColor);
+    const b = light(getComputedStyle(document.body).backgroundColor);
+    return {
+      id: el.id,
+      visible: outlined || style.boxShadow !== 'none',
+      outline: `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor}`,
+      shadow: style.boxShadow,
+      contrast: outlined ? (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) : 0,
+    };
+  });
 
   // 6d. The whole calculator works from the keyboard.
   {
@@ -464,11 +663,37 @@ for (const path of pages) {
     await page.keyboard.press('Enter');
     behavior('Enter shows the figures and moves to the answer',
       await page.evaluate(() => document.activeElement.id) === 'wake-results-title' && await page.locator('#wake-figures > li').count() === 3);
+    const landed = await focusMark(page);
+    behavior('after Enter in the rate box, the answer heading shows that it has focus',
+      landed.id === 'wake-results-title' && landed.visible, `${landed.id}: outline ${landed.outline}, box-shadow ${landed.shadow}`);
     await page.locator('button.start').first().focus();
     await page.keyboard.press('Space');
     behavior('an incident button works from the keyboard',
       await page.locator('#wake-rate').inputValue() === await page.locator('button.start').first().getAttribute('data-rate'));
     for (const p of problems) fail('wake-up-call keyboard', p);
+    await context.close();
+  }
+
+  // 6d2. The heading that takes focus after "Show the bill" shows it in light and dark mode,
+  // whether the button was pressed from the keyboard or clicked, at 3:1 or better against the page.
+  for (const colorScheme of ['light', 'dark']) {
+    const { context, page, problems } = await open({ colorScheme });
+    await page.goto(WAKE);
+    await page.locator('#wake-rate').focus();
+    await page.keyboard.type('1000');
+    await page.keyboard.press('Enter');
+    const keyed = await focusMark(page);
+    behavior(`the answer heading has a focus outline of 3:1 or better after a keyboard submit [${colorScheme}]`,
+      keyed.id === 'wake-results-title' && keyed.visible && keyed.contrast >= 3,
+      `${keyed.id}: outline ${keyed.outline}, contrast ${keyed.contrast.toFixed(2)}`);
+    await page.locator('#wake-rate').focus();
+    await page.locator('#wake-form button[type=submit]').click();
+    const clicked = await focusMark(page);
+    behavior(`the answer heading has a focus outline of 3:1 or better after the button is clicked [${colorScheme}]`,
+      clicked.id === 'wake-results-title' && clicked.visible && clicked.contrast >= 3,
+      `${clicked.id}: outline ${clicked.outline}, contrast ${clicked.contrast.toFixed(2)}`);
+    await scan(page, `wake-up-call/ with the answer heading focused [${colorScheme}]`);
+    for (const p of problems) fail(`wake-up-call focus [${colorScheme}]`, p);
     await context.close();
   }
 

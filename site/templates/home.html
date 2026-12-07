@@ -23,7 +23,7 @@
     <ol class="figures">
       {% for inc in biggest %}
       <li>
-        <p class="figure">{{ inc.amount_usd | usd }}</p>
+        <p class="figure">{% if inc.amount_usd_about %}about {% endif %}{{ inc.amount_usd | usd }}</p>
         <p class="figure-note">{{ inc.amount }}</p>
         <dl class="mini">
           {% if inc.usual and inc.usual != "not stated" %}<div><dt>Usual monthly spend</dt><dd>{{ inc.usual }}</dd></div>{% endif %}

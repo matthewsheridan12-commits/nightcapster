@@ -692,6 +692,79 @@ def test_worked_examples_say_what_the_page_shows(export):
     assert small and all(s.startswith("less than US$0.01") for s in small if s != "an amount not typed yet")
 
 
+# -- The same rate with nothing stopping spend --------------------------------------------------
+
+
+def test_the_google_default_is_set_beside_nothing_stopping_spend(export):
+    """At the Gemini incident's rate, the starting Google setup against the rate times 48 hours."""
+    incident = next(i for i in export["incidents"] if i["id"] == GEMINI)
+    google = provider(export, "google")
+    result = at(google, setup(google), {}, float(incident["rate_text"]))
+    assert result["hours"] == wakeup.COMPARE_AT == 48
+    assert result["state"] == "stopped_unknown" and result["binding"] == "tier1"
+    sentence = wakeup.comparison_text(result)
+    assert sentence == ("With nothing stopping spend, 48 hours at this rate would be US$82,314.44. "
+                        "In this setup it is US$250 plus an unknown overshoot.")
+    # Both figures come from the data: the incident's reported amount and the Tier 1 cap.
+    assert wakeup.format_usd(incident["amount_usd"]) == "US$82,314.44"
+    assert google["figures"]["tier1_cap"]["display"] == "US$250"
+    assert wakeup.format_usd(result["free"]) in sentence and wakeup.figure_text(result) in sentence
+
+
+def test_no_comparison_when_nothing_stops_spend(export):
+    incident = next(i for i in export["incidents"] if i["id"] == GEMINI)
+    google = provider(export, "google")
+    rate = float(incident["rate_text"])
+    # No tier cap, Postpay, alerts only: nothing documented stops spend, so there is nothing to compare.
+    result = at(google, setup(google, tier="none"), {}, rate)
+    assert result["state"] == "no_stop" and wakeup.comparison_text(result) is None
+    # A stop that is switched on but not reached in the window saves nothing either.
+    groq = provider(export, "groq")
+    result = at(groq, setup(groq, limit="on"), {"limit_amount": 400.0}, 1.0)
+    assert result["state"] == "not_reached" and wakeup.comparison_text(result) is None
+    # An amount that has not been typed gives no figure to compare.
+    openai = provider(export, "openai")
+    result = at(openai, setup(openai, hard_limit="on"), {}, 1000)
+    assert result["state"] == "needs_amount" and wakeup.comparison_text(result) is None
+
+
+def test_a_stop_with_a_known_lag_is_compared_without_the_word_unknown(export):
+    groq = provider(export, "groq")
+    result = at(groq, setup(groq, limit="on"), {"limit_amount": 400.0}, 60)
+    assert result["state"] == "stopped"
+    assert wakeup.comparison_text(result) == ("With nothing stopping spend, 48 hours at this rate would be US$2,880. "
+                                              "In this setup it is US$415.")
+
+
+def test_worked_examples_carry_the_comparison(site, export):
+    """Each worked example holds the sentence, or null, for its 48-hour figure, so the browser can be checked against it."""
+    examples = wakeup.build_examples(export)["examples"]
+    with_sentence = 0
+    for e in examples:
+        p = provider(export, e["provider"])
+        result = at(p, e["choices"], {k: float(v) for k, v in e["amounts"].items()}, float(e["rate"]))
+        last = e["windows"][-1]
+        assert last["hours"] == wakeup.COMPARE_AT
+        lower = last["amount"] is not None and last["amount"] < wakeup.cents(result["free"])
+        assert (e["comparison"] is not None) == lower, f"{e['provider']} ({e['label']})"
+        if lower:
+            with_sentence += 1
+            assert e["comparison"] == wakeup.comparison_text(result)
+            assert e["comparison"].startswith("With nothing stopping spend, 48 hours at this rate would be "
+                                              + wakeup.format_usd(result["free"]) + ". ")
+            assert e["comparison"].endswith("In this setup it is " + last["shown"] + ".")
+    assert 0 < with_sentence < len(examples)
+    published = json.loads((site / "data/wake-up-call-examples.json").read_text(encoding="utf-8"))["examples"]
+    assert [e["comparison"] for e in published] == [e["comparison"] for e in examples]
+
+
+def test_the_page_has_a_place_for_the_comparison_under_the_figures(site):
+    html = (site / "wake-up-call/index.html").read_text(encoding="utf-8")
+    assert html.index('id="wake-figures"') < html.index('<p id="wake-compare"') < html.index('id="wake-best"')
+    script = (site / "assets/js/wake-up-call.js").read_text(encoding="utf-8")
+    assert "With nothing stopping spend, " in script
+
+
 def test_incident_buttons_show_the_rate_they_type(site, export):
     html = (site / "wake-up-call/index.html").read_text(encoding="utf-8")
     for inc in export["incidents"]:

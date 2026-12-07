@@ -273,7 +273,10 @@ input[type="checkbox"] { width: 1.35rem; height: 1.35rem; margin: 0.15rem 0 0; f
 input[type="radio"] { width: 1.5rem; height: 1.5rem; margin: 0.05rem 0 0; flex: none; accent-color: var(--link); }
 .error { margin: 0.35rem 0 0; padding-left: 0.6rem; border-left: 4px solid var(--ink); font-weight: 650; max-width: var(--measure); }
 .wake-go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0; }
-.wake-results h2:focus { outline: none; }
+/* "Show the bill" moves focus to the answer's heading. The heading shows it, however the
+   button was pressed. Two rules, so a browser that does not know :focus-visible keeps the first. */
+.wake-results h2:focus { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
+.wake-results h2:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
 .start-head { margin: 1.25rem 0 0.5rem; }
 .starts { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.9rem; }
 .starts li { margin: 0; display: grid; gap: 0.4rem; }
@@ -281,7 +284,7 @@ input[type="radio"] { width: 1.5rem; height: 1.5rem; margin: 0.05rem 0 0; flex: 
 .start-note { font-size: 0.92rem; color: var(--muted); max-width: var(--measure); }
 
 .wake-results { margin-bottom: 3.5rem; }
-.wake-results > h2 { margin-top: 0; }
+.wake-results > h2 { margin-top: 0; width: fit-content; max-width: 100%; }
 .wake-summary { font-family: var(--serif); font-size: 1.2rem; font-weight: 700; line-height: 1.4; max-width: var(--measure); }
 .wake-figures { list-style: none; padding: 0; margin: 1.5rem 0; display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
 .wake-figures > li { margin: 0; min-width: 0; padding: 1.5rem; background: var(--night); color: var(--night-ink); border: 1px solid var(--night-rule); border-top: 4px solid var(--night-ink); border-radius: 6px; }
@@ -292,6 +295,11 @@ input[type="radio"] { width: 1.5rem; height: 1.5rem; margin: 0.05rem 0 0; flex: 
 .wake-plus { display: block; margin-top: 0.4rem; font-family: var(--sans); font-size: 1rem; font-weight: 650; line-height: 1.3; }
 .cite-head { margin: 1.25rem 0 0.4rem; padding-top: 0.9rem; border-top: 1px solid var(--night-rule); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--night-muted); }
 .cites { list-style: none; padding: 0; margin: 0; font-size: 0.9rem; color: var(--night-muted); overflow-wrap: anywhere; }
+.cites-rate { margin-top: 1.25rem; padding-top: 0.9rem; border-top: 1px solid var(--night-rule); }
+.wake-cites { max-width: var(--measure); margin-bottom: 2rem; }
+.wake-cites h3 { margin-top: 0; }
+.wake-cites .cites { color: var(--muted); }
+.wake-compare { max-width: var(--measure); margin-bottom: 1.5rem; }
 .wake-notes { max-width: var(--measure); }
 .wake-notes li + li { margin-top: 0.6em; }
 .wake-notes code { color: var(--muted); }

@@ -71,6 +71,23 @@ def format_usd(value: float) -> str:
     return f"US${value:,.2f}"
 
 
+# "about", then a US-dollar figure: "about US$12,000" or "about $3,000". A figure in another
+# currency ("about A$10", "about AUD 17,000") is not matched.
+_ABOUT_USD = re.compile(r"\babout\s+(?:US)?\$(\d[\d,]*(?:\.\d+)?)")
+
+
+def usd_is_approximate(amount: str, amount_usd: float) -> bool:
+    """True when an incident's own 'amount' text says "about" right before its amount_usd figure.
+
+    That is how the data marks a US-dollar figure converted from another currency. The large
+    figure on an incident card then says "about" too. Nothing is typed twice: the word is read
+    from the text every time the site is built.
+    """
+    cents = round(float(amount_usd) * 100)
+    return any(round(float(m.group(1).replace(",", "")) * 100) == cents
+               for m in _ABOUT_USD.finditer(str(amount)))
+
+
 def long_date(value: dt.date) -> str:
     return f"{value.day} {value.strftime('%B %Y')}"
 
@@ -221,6 +238,7 @@ class Site:
                 "provider": inc["provider"],
                 "amount": inc["amount"],
                 "amount_usd": inc["amount_usd"],
+                "amount_usd_about": usd_is_approximate(inc["amount"], inc["amount_usd"]),
                 "amount_note": inc.get("amount_note"),
                 "usual": inc.get("usual_monthly_spend"),
                 "who": inc["victim_type"],
