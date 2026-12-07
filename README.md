@@ -42,6 +42,7 @@ The common thread is not that one company is careless. Several different things 
 | [CORRECTIONS.md](CORRECTIONS.md) | How anyone, including providers, can tell us we got something wrong, and how fast we respond. |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to add an incident or fix a fact, and what evidence we need. |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each release. |
+| [FEATURE_MAP.md](FEATURE_MAP.md) | Where each feature, page, data file, script and workflow lives, how to reach it, and how it is tested. |
 | [site/](site/) and [scripts/build_site.py](scripts/build_site.py) | The project website. Every page is generated from the files above, so the site never says something the data files do not. |
 | [scripts/nc_wakeup.py](scripts/nc_wakeup.py) and [site/static/js/wake-up-call.js](site/static/js/wake-up-call.js) | Wake-Up Call, a calculator page on the website: the maximum possible charge after 1, 24 and 48 hours at a spend rate you choose, before a provider's documented controls stop spend. Its figures are read from the data file, never typed in. A model, not a prediction, and not financial advice. |
 | [scripts/doc_watch.py](scripts/doc_watch.py) and [data/watch/](data/watch/) | A weekly check that the cited source pages have not changed or disappeared. It opens an issue for a person to look; it never edits the facts. |

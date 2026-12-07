@@ -51,6 +51,8 @@ Is any of this under dispute? Link:
 
 The same checks run automatically on every pull request.
 
+[FEATURE_MAP.md](FEATURE_MAP.md) says where each feature lives; if your change adds, moves or removes a feature, page, route, data file, script or workflow, update the map and tick its box in the pull-request template.
+
 ```
 python3 -m pip install --require-hashes -r requirements.txt -r requirements-dev.txt
 python3 scripts/build_providers_md.py     # regenerate the table after editing data/providers.yaml
