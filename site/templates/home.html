@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="hero">
+  <div class="wrap">
+    <h1>{{ promise }}</h1>
+    <p class="lede">An overnight AI bill is a charge that builds up on an AI account while nobody is watching. A setting called a “budget” is often only an alert: it sends an email and does not stop the spending.</p>
+    <p class="actions">
+      <a class="button primary" href="{{ url('checklist/') }}">Do the checklist tonight</a>
+      <a class="button" href="{{ url('providers/') }}">See what each provider’s docs say</a>
+    </p>
+    <p class="status-line">
+      Dataset version {{ dataset.version }} ({{ dataset.date.isoformat() }}).
+      Facts last verified <time datetime="{{ dataset.verified_on.isoformat() }}">{{ dataset.verified_on.isoformat() }}</time>.
+      {% if watch_last_run %}Doc watch last ran <time datetime="{{ watch_last_run.isoformat() }}">{{ watch_last_run.isoformat() }}</time>.{% endif %}
+    </p>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="real">
+  <div class="wrap">
+    <h2 id="real">These bills are real</h2>
+    <p class="section-lede">The three largest of the {{ incident_count }} reported incidents in the library. Each is someone else’s account as reported, linked to its source.</p>
+    <ol class="figures">
+      {% for inc in biggest %}
+      <li>
+        <p class="figure">{{ inc.amount_usd | usd }}</p>
+        <p class="figure-note">{{ inc.amount }}</p>
+        <dl class="mini">
+          {% if inc.usual and inc.usual != "not stated" %}<div><dt>Usual monthly spend</dt><dd>{{ inc.usual }}</dd></div>{% endif %}
+          <div><dt>Who</dt><dd>{{ inc.who }}</dd></div>
+          <div><dt>Provider</dt><dd>{{ inc.provider }}</dd></div>
+          <div><dt>Reported</dt><dd><time datetime="{{ inc.date_reported.isoformat() }}">{{ inc.date_reported | long_date }}</time>, {{ inc.sources[0].title.split(",")[0] }}</dd></div>
+        </dl>
+        <p><a href="{{ url(inc.path) }}">Read this incident<span class="visually-hidden">: {{ inc.title }}</span></a></p>
+      </li>
+      {% endfor %}
+    </ol>
+    <p><a class="more" href="{{ url('incidents/') }}">All {{ incident_count }} incidents, with sources</a></p>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="why">
+  <div class="wrap two-col">
+    <div>
+      <h2 id="why">Why a “budget” may not stop it</h2>
+      <dl class="glossary">
+        {% for term, meaning in glossary %}
+        <div><dt>{{ term }}</dt><dd>{{ meaning }}</dd></div>
+        {% endfor %}
+      </dl>
+      <p><a class="more" href="{{ url('checklist/') }}#words-used-here">More words explained in the checklist</a></p>
+    </div>
+    <div>
+      <h2 id="tonight">What to do tonight</h2>
+      <p>The first of {{ checklist.universal_count }} checks to make for every provider you use:</p>
+      <ol class="steps">
+        {% for step in checklist.first_steps[:3] %}
+        <li>{{ step | replace("%d. " | format(loop.index), "", 1) }}</li>
+        {% endfor %}
+      </ol>
+      <p>Then a section for each of {{ checklist.provider_section_count }} services says where to look and what to screenshot. Nothing to install, no keys to share. Your ticks are saved only in your own browser.</p>
+      <p><a class="button primary" href="{{ url('checklist/') }}">Open the checklist</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="docs">
+  <div class="wrap">
+    <h2 id="docs">What the provider’s docs say</h2>
+    <p class="section-lede">Spending caps, alert-only budgets and auto-reload for {{ providers | length }} providers, each statement with its source link and the date it was last verified. Facts, not ratings: no scores, grades or rankings.</p>
+    <ul class="provider-list">
+      {% for p in providers %}
+      <li><a href="{{ url('providers/') }}#{{ p.anchor }}">{{ p.short_name }}</a></li>
+      {% endfor %}
+    </ul>
+    <p><a class="more" href="{{ url('providers/') }}">Open the provider facts</a></p>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="facts">
+  <div class="wrap two-col">
+    <div class="prose">
+      <h2 id="facts">How we handle facts</h2>
+      {{ facts }}
+      <p><a class="more" href="{{ url('method/') }}">Read the method</a></p>
+    </div>
+    <div class="prose">
+      <h2 id="about">Not affiliated, not advice</h2>
+      {{ about }}
+    </div>
+  </div>
+</section>
+{% endblock %}

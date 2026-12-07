@@ -1,0 +1,5 @@
+# Site build and doc watch. Pinned, with hashes, in requirements.txt.
+# Regenerate: uv pip compile --generate-hashes --python-version 3.13 requirements.in -o requirements.txt
+Jinja2==3.1.6
+markdown-it-py==4.3.0
+PyYAML==6.0.4

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if page_path %}{{ title }} | {{ cfg.site_name }}{% else %}{{ title }}{% endif %}</title>
+<meta name="description" content="{{ description }}">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="{{ canonical }}">
+<link rel="stylesheet" href="{{ url('assets/css/site.css') }}">
+<link rel="icon" href="{{ url('assets/favicon.svg') }}" type="image/svg+xml">
+<link rel="alternate" type="application/atom+xml" title="{{ cfg.site_name }}: what changed" href="{{ url('feed.xml') }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ cfg.site_name }}">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:url" content="{{ canonical }}">
+{% block head %}{% endblock %}
+</head>
+<body{% block body_attrs %}{% endblock %}>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="{{ url('') }}"{% if not page_path %} aria-current="page"{% endif %}>{{ cfg.site_name }}</a>
+    <nav aria-label="Main">
+      <ul>
+        {% for path, label in nav %}
+        <li><a href="{{ url(path) }}"{% if page_path == path %} aria-current="page"{% elif page_path.startswith(path) %} aria-current="true"{% endif %}>{{ label }}</a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+{% block main %}{% endblock %}
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p class="status-line">
+      Dataset version {{ dataset.version }} ({{ dataset.date.isoformat() }}).
+      Provider facts last verified <time datetime="{{ dataset.verified_on.isoformat() }}">{{ dataset.verified_on.isoformat() }}</time>.
+      {% if watch_last_run %}Doc watch last ran <time datetime="{{ watch_last_run.isoformat() }}">{{ watch_last_run.isoformat() }}</time>.{% else %}The doc watch has not recorded a run yet.{% endif %}
+      Site built <time datetime="{{ today.isoformat() }}">{{ today.isoformat() }}</time>.
+    </p>
+    <p>Independent. Not affiliated with any provider named here. Not legal, financial, security or professional advice. <a href="{{ url('') }}#about">Read the full note</a>.</p>
+    <ul class="footer-links">
+      <li><a href="{{ url('corrections/') }}">Report an error</a></li>
+      <li><a href="{{ url('feed.xml') }}">Atom feed</a></li>
+      <li><a href="{{ cfg.repo_url }}">Source and data on GitHub</a></li>
+      <li><a href="{{ cfg.repo_url }}/blob/{{ cfg.default_branch }}/CONTRIBUTING.md">Contribute</a></li>
+    </ul>
+    <p class="legal">Copyright © {{ dataset.date.year }} {{ cfg.copyright_holder }}. Data and documentation are licensed
+      <a href="{{ cfg.repo_url }}/blob/{{ cfg.default_branch }}/LICENSES/CC-BY-4.0.txt">CC BY 4.0</a>; code is licensed
+      <a href="{{ cfg.repo_url }}/blob/{{ cfg.default_branch }}/LICENSES/MIT.txt">MIT</a>.
+      This site sets no cookies, loads nothing from other sites and sends nothing anywhere.</p>
+  </div>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

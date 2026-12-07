@@ -1,0 +1,6 @@
+<ul class="forms">
+  {% for form in forms %}
+  <li><a class="button" href="{{ form.url }}">Open the “{{ form.name }}” form</a> <span>{{ form.about }}</span></li>
+  {% endfor %}
+</ul>
+<p>The forms are on GitHub and need a free GitHub account. They keep the conversation public.</p>

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block main %}
+<article class="wrap page incident">
+  <header class="page-head">
+    <p class="crumb"><a href="{{ url('incidents/') }}">Incident library</a></p>
+    <h1>{{ inc.title }}</h1>
+    <p class="status-line">Reported <time datetime="{{ inc.date_reported.isoformat() }}">{{ inc.date_reported | long_date }}</time>. Last verified <time datetime="{{ inc.last_verified.isoformat() }}">{{ inc.last_verified.isoformat() }}</time>. A summary of other people’s reporting, not a finding of fault.</p>
+  </header>
+  <section aria-labelledby="facts" class="panel">
+    <h2 id="facts">At a glance</h2>
+    <dl class="facts">
+      <div><dt>Reported amount</dt><dd>{{ inc.amount }}{% if inc.amount_note %}<p class="aside">{{ inc.amount_note }}</p>{% endif %}</dd></div>
+      {% if inc.usual %}<div><dt>Usual monthly spend</dt><dd>{{ inc.usual }}</dd></div>{% endif %}
+      <div><dt>Provider</dt><dd>{{ inc.provider }}</dd></div>
+      <div><dt>Who was affected</dt><dd>{{ inc.who }}</dd></div>
+      <div><dt>Date of the incident</dt><dd>{{ inc.date_of_incident }}</dd></div>
+      <div><dt>Date reported</dt><dd><time datetime="{{ inc.date_reported.isoformat() }}">{{ inc.date_reported.isoformat() }}</time></dd></div>
+      <div><dt>Cause, as reported</dt><dd>{{ inc.cause }}</dd></div>
+      <div><dt>Outcome, as reported</dt><dd>{{ inc.outcome }}</dd></div>
+      <div><dt>Evidence type</dt><dd><span class="chip"><code>{{ inc.evidence }}</code></span>{% if inc.evidence_detail %} {{ inc.evidence_detail }}{% else %} {{ inc.evidence_label }}{% endif %}</dd></div>
+    </dl>
+  </section>
+  <div class="prose">
+    {% for id, title, html in sections %}
+    <section aria-labelledby="{{ id }}">
+      {{ html }}
+    </section>
+    {% endfor %}
+    <section aria-labelledby="sources">
+      <h2 id="sources">Sources</h2>
+      {% with sources = inc.sources %}{% include "_sources.html" %}{% endwith %}
+      {% if inc.extra_sources %}
+      <p>Also cited in this incident’s file:</p>
+      {% with sources = inc.extra_sources %}{% include "_sources.html" %}{% endwith %}
+      {% endif %}
+      <p class="watch">{% with w = inc.watch %}{% include "_watch.html" %}{% endwith %}</p>
+      {{ closing }}
+    </section>
+  </div>
+</article>
+{% endblock %}

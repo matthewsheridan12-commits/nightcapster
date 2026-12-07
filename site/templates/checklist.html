@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block body_attrs %} class="checklist-page"{% endblock %}
+{% block main %}
+<div class="wrap page">
+  <header class="page-head">
+    <h1>{{ heading }}</h1>
+  </header>
+  <div class="tools needs-js" id="checklist-tools">
+    <p id="progress" role="status">0 of {{ total }} checked.</p>
+    <p class="buttons">
+      <button type="button" id="print">Print or save as PDF</button>
+      <button type="button" id="reset">Clear all ticks</button>
+      <button type="button" id="undo" hidden>Undo</button>
+    </p>
+    <details id="services">
+      <summary>Show only the services you use</summary>
+      <ul aria-label="Services to show">
+        {% for id, text in provider_sections %}
+        <li><input type="checkbox" id="show-{{ id }}" value="{{ id }}" checked><label for="show-{{ id }}">{{ text }}</label></li>
+        {% endfor %}
+      </ul>
+    </details>
+    <p class="aside">Your ticks and choices are saved in this browser only, on this device. Nothing is sent anywhere.</p>
+  </div>
+  <noscript><p class="notice">Without JavaScript the boxes still work, but your ticks are not saved when you leave the page. The checklist prints well on paper.</p></noscript>
+  <div class="prose checklist" id="checklist" data-total="{{ total }}">
+    {{ body }}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url('assets/js/checklist.js') }}" defer></script>
+{% endblock %}

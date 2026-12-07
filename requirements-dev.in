@@ -1,0 +1,4 @@
+# Test tools. Pinned, with hashes, in requirements-dev.txt.
+# Regenerate: uv pip compile --generate-hashes --python-version 3.13 requirements-dev.in -o requirements-dev.txt
+-c requirements.txt
+pytest==9.2.0

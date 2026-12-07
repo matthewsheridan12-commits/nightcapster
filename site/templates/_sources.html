@@ -1,0 +1,6 @@
+{# A list of source links, each with the date it was read. #}
+<ul class="sources">
+  {% for s in sources %}
+  <li><a href="{{ s.url }}">{{ s.title }}</a> <span class="read">read <time datetime="{{ s.accessed.isoformat() }}">{{ s.accessed.isoformat() }}</time></span></li>
+  {% endfor %}
+</ul>

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="wrap page">
+  <header class="page-head">
+    <h1>{{ heading }}</h1>
+  </header>
+  {% if toc | length > 2 %}
+  <nav class="jump" aria-label="On this page">
+    <ul>
+      {% for id, text in toc %}
+      <li><a href="#{{ id }}">{{ text }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+  {% endif %}
+  <div class="prose">
+    {{ body }}
+  </div>
+</div>
+{% endblock %}

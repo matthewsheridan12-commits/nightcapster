@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="wrap page">
+  <header class="page-head">
+    <h1>What changed</h1>
+    <p class="lede">A dated log of changes to the dataset, and of changes found in the source pages by the weekly doc watch. Newest first.</p>
+    <p><a class="more" href="{{ url('feed.xml') }}">Follow this page as an Atom feed</a></p>
+  </header>
+  <section class="panel" aria-labelledby="watch">
+    <h2 id="watch">Doc watch status</h2>
+    <p>{% if watch_last_run %}The doc watch last ran on <time datetime="{{ watch_last_run.isoformat() }}">{{ watch_last_run | long_date }}</time>.{% else %}The doc watch has not recorded a run yet.{% endif %}
+      It has recorded {{ watched_count }} of the {{ source_count }} source pages cited in the dataset.</p>
+    <p>Once a week the watch reads every source page, and compares it with the fingerprint it recorded the time before. When a page has changed it opens an issue for a person to re-check the entry. It never edits the facts by itself. The date each provider’s source pages last changed is shown on its entry in the <a href="{{ url('providers/') }}">provider facts</a>.</p>
+  </section>
+  <div class="prose">{{ intro }}</div>
+  <ol class="log">
+    {% for item in items %}
+    <li id="{{ item.anchor }}">
+      <p class="log-date"><time datetime="{{ item.date.isoformat() }}">{{ item.date | long_date }}</time> <span class="chip">{% if item.kind == "release" %}Dataset{% else %}Source page{% endif %}</span></p>
+      <h2>{{ item.title }}</h2>
+      {% if item.kind == "release" %}
+      <div class="prose">{{ item.html }}</div>
+      {% else %}
+      <p>The doc watch found that this page changed: <a href="{{ item.event.url }}">{{ item.event.title or item.event.url }}</a>.
+        {% if item.event.archive_url %}<a href="{{ item.event.archive_url }}">Archived copy of the new version</a>.{% endif %}</p>
+      <p>Entries that cite it: {% for name, path in item.owners %}<a href="{{ url(path) }}">{{ name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}. A change in a source page does not mean the entry is wrong; it means a person needs to re-check it.</p>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</div>
+{% endblock %}

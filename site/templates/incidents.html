@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="wrap page">
+  <header class="page-head">
+    <h1>Incident library</h1>
+    <div class="lede">{{ intro }}</div>
+    <p class="status-line">{{ incidents | length }} incidents. Sources last verified <time datetime="{{ verified.isoformat() }}">{{ verified.isoformat() }}</time>. Newest report first.</p>
+  </header>
+  <ol class="cards incident-list">
+    {% for inc in incidents %}
+    <li class="card">
+      <h2><a href="{{ url(inc.path) }}">{{ inc.title }}</a></h2>
+      <p class="figure small">{{ inc.amount_usd | usd }}</p>
+      <p class="figure-note">{{ inc.amount }}</p>
+      <dl class="mini">
+        <div><dt>Provider</dt><dd>{{ inc.provider }}</dd></div>
+        <div><dt>Who</dt><dd>{{ inc.who }}</dd></div>
+        <div><dt>Reported</dt><dd><time datetime="{{ inc.date_reported.isoformat() }}">{{ inc.date_reported | long_date }}</time></dd></div>
+        <div><dt>Evidence</dt><dd><span class="chip"><code>{{ inc.evidence }}</code></span></dd></div>
+      </dl>
+    </li>
+    {% endfor %}
+  </ol>
+  <section class="prose" aria-labelledby="evidence">
+    <h2 id="evidence">Evidence types</h2>
+    <dl class="terms">
+      <div><dt><code>self_reported</code></dt><dd>The main facts come from the affected customer’s own account, as quoted by the outlet.</dd></div>
+      <div><dt><code>reporting_with_company_statement</code></dt><dd>The outlet reports the customer’s account together with a statement from the company.</dd></div>
+    </dl>
+    <p>To submit an incident or dispute one, see <a href="{{ url('corrections/') }}">Corrections</a>.</p>
+  </section>
+</div>
+{% endblock %}

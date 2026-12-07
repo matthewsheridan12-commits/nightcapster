@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes are listed here, newest first. Dates are release dates. Provider facts carry their own `last_verified` dates in [data/providers.yaml](data/providers.yaml).
+
+This project uses simple versioning: the first number changes when the data format changes in a way that could break tools reading it; the second when we add providers, incidents or sections; the third for corrections and wording.
+
+## [0.1.0] - 2026-12-12
+
+First public release.
+
+### Added
+- Plain-English [README](README.md), [CHECKLIST.md](CHECKLIST.md) for checking spending limits by hand, [METHODOLOGY.md](METHODOLOGY.md), [CORRECTIONS.md](CORRECTIONS.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+- [data/providers.yaml](data/providers.yaml) and generated [data/providers.md](data/providers.md): documented spending-limit facts for 14 providers (OpenAI, Anthropic, Google Gemini / Google Cloud, xAI, Perplexity, OpenRouter, Azure OpenAI / Microsoft Foundry, AWS Bedrock, Mistral, Groq, DeepSeek, Together AI, Fireworks AI, Replicate), each with sources and a last-verified date of 2026-12-06.
+- Five reported incidents in [incidents/](incidents/) with an index, [incidents.yaml](incidents/incidents.yaml).
+- Generator script [scripts/build_providers_md.py](scripts/build_providers_md.py) (reads the local data file only; no keys, no network).
+- Licenses: CC BY 4.0 for data and documentation; MIT for code.
+- Project website generated from the data files by [scripts/build_site.py](scripts/build_site.py): provider facts, incident library, the checklist as an interactive page, this change log with an Atom feed, method and corrections.
+- Weekly doc watch, [scripts/doc_watch.py](scripts/doc_watch.py): checks every cited source page for changes and broken links and flags entries due for re-verification. Its records are in [data/watch/](data/watch/README.md).
+
+### Known gaps
+- Several cells are marked **not documented** or **unverified** on purpose. They are listed per provider under `not_verified`.
+- No provider has yet reviewed its entry. Corrections are welcome (see [CORRECTIONS.md](CORRECTIONS.md)).

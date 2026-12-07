@@ -1,0 +1,730 @@
+# AI API billing-safety facts, by provider.
+# Every value below comes from the provider's own documentation, or from named reporting where marked.
+# No scores, no grades, no rankings. See METHODOLOGY.md.
+#
+# Vocabulary
+#   documented      = the provider's own page says so (see sources)
+#   not_documented  = we looked on the pages listed under sources and found no statement either way.
+#                     This is NOT the same as "the provider does not do it".
+#   unverified      = we could not confirm this against an official page on the verification date.
+#
+# Every provider entry has last_verified. If you see something out of date, see CORRECTIONS.md.
+
+schema_version: 1
+dataset_version: "0.1.0"
+dataset_date: "2026-12-12"
+verified_on: "2026-12-06"
+
+providers:
+
+# ---------------------------------------------------------------------------
+- id: openai
+  name: OpenAI API
+  last_verified: "2026-12-06"
+  hard_cap:
+    exists: "yes"
+    scopes: [organization, project, api_key]
+    behavior: >-
+      Monthly "hard spend limits" can be set per organization, per project and per API key.
+      When tracked spend reaches an applicable hard limit, affected requests return HTTP 429
+      with code organization_spend_limit_exceeded, project_spend_limit_exceeded or
+      api_key_spend_limit_exceeded. The organization and project hard limit is a switch
+      ("Enforce a hard limit") that must be turned on; a spend limit without it is not a hard limit.
+    conditions: >-
+      Needs permission to manage the organization or project settings. A key-level hard limit
+      only affects requests made with that key; other keys continue unless another limit applies.
+  alert_only_budgets: >-
+    Yes. "Spend alerts" send a notification and API traffic continues. They stay active
+    alongside a hard limit.
+  auto_reload:
+    status: on_by_default_in_prepaid_setup
+    detail: >-
+      OpenAI's prepaid-billing help article says auto-reload "is turned on by default during setup"
+      and can be turned off. It has an optional monthly reload limit, which caps automatic purchases
+      only: "A recharge limit is not an API usage limit."
+  automatic_limit_increases:
+    status: partly_documented
+    detail: >-
+      OpenAI assigns each organization an approved monthly usage limit based on its usage tier;
+      this is separate from the spend limits you configure. How and when tiers rise automatically
+      was not checked on the pages listed here.
+  enforcement_lag:
+    status: documented
+    detail: >-
+      "Enforcement is not instantaneous. The API Platform can process a small amount of extra usage
+      while the limit state propagates, so recorded spend can slightly exceed the configured amount."
+      No figure is given.
+  verify_by_hand:
+    - "platform.openai.com > Settings > Organization > Limits > Spend (check 'Enforce a hard limit' is on)"
+    - "Project settings > Limits > Spend"
+    - "API keys page > edit a key > Monthly spend limit ('Set hard limit' vs 'No limit')"
+    - "Billing page: check whether auto-reload is on and what the monthly reload limit is"
+  admin_api_read:
+    available: "yes"
+    detail: >-
+      Organization hard limit: GET /v1/organization/spend_limit (returns an enforcement.status of
+      "inactive" or "enforcing"). API keys returned by the Admin API include a spend_limit object
+      for a configured limit; a key limit can be set or removed via the project API-key update call.
+      Needs an Admin API key, not a normal inference key.
+    note: >-
+      enforcement.status means "currently blocking or not", not "a limit is configured". What the
+      organization endpoint returns when no limit has ever been set was not found in the docs.
+  not_verified:
+    - "What GET /v1/organization/spend_limit returns when no limit is configured."
+    - "A read endpoint for project-level limits (not confirmed on the pages checked)."
+    - "Rules for automatic usage-tier increases."
+  sources:
+    - {title: "Spend limits (OpenAI API docs)", url: "https://developers.openai.com/api/docs/guides/spend-limits"}
+    - {title: "How can I set up prepaid billing? (OpenAI Help)", url: "https://help.openai.com/en/articles/8264644-how-can-i-set-up-prepaid-billing"}
+    - {title: "Get organization spend limit (OpenAI API reference)", url: "https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/spend_limit"}
+
+# ---------------------------------------------------------------------------
+- id: anthropic
+  name: Anthropic API (Claude Console)
+  last_verified: "2026-12-06"
+  hard_cap:
+    exists: "yes"
+    scopes: [organization, workspace]
+    behavior: >-
+      Every Console organization sits on a usage tier with a monthly spend cap (Start $500,
+      Build $1,000, Scale $200,000 USD; Custom tier has no monthly cap and limits are arranged with
+      the account team). At the tier cap, API usage pauses until 00:00 UTC on the first of the next
+      month and requests return HTTP 429. You can also set your own lower organization limit
+      (and workspace limits) in the Console; at that limit requests return HTTP 400
+      (error type invalid_request_error).
+    conditions: >-
+      A self-set limit cannot exceed the tier cap. The workspace Anthropic uses for its own coding tool is checked separately
+      and can return 429 with a retry-after header. A tier cap on the Custom tier does not exist.
+  alert_only_budgets:
+    status: not_documented
+    detail: "Spend alerts or notification-only budgets were not described on the pages checked."
+  auto_reload:
+    status: optional_default_not_documented
+    detail: >-
+      Auto-reload is described as something you "set up" on the Billing page (buy credits when the
+      balance falls below a threshold, back up to a target); it can be turned off there. The pages
+      checked do not state a default.
+  automatic_limit_increases:
+    status: documented
+    detail: >-
+      "Organizations are placed on a tier automatically based on usage history and account standing
+      and can move to a higher tier over time as they use the API." Tier caps therefore rise
+      without a separate request. Your own lower limit is not raised by this.
+  enforcement_lag:
+    status: not_documented
+    detail: "No figure or statement about overshoot or delay was found on the pages checked."
+  verify_by_hand:
+    - "platform.claude.com > Spending > Spend limits (your own monthly limit and the tier cap)"
+    - "platform.claude.com > Spending > Rate limits (shows your tier)"
+    - "platform.claude.com > Settings > Billing (credit balance, auto-reload on/off)"
+  admin_api_read:
+    available: preview
+    detail: >-
+      GET /v1/organizations/spend_limits requires the beta header spend-limit-reads-2026-09-26.
+      For Claude Console organizations, listing and setting organization/workspace limits through
+      the API is an "early access preview" (contact the account team). Enterprise organizations use
+      per-user limits through the same API.
+  not_verified:
+    - "Whether and when alerts or notification-only thresholds exist for Console organizations."
+    - "Auto-reload default state."
+    - "Anything about Claude Platform on AWS or Claude on Google Cloud beyond what the rate-limits page says."
+  sources:
+    - {title: "Rate limits and spend limits (Claude API docs)", url: "https://platform.claude.com/docs/en/api/rate-limits"}
+    - {title: "Spend Limits API reference", url: "https://platform.claude.com/docs/en/api/beta/organization/spend_limits"}
+    - {title: "How do I pay for my API usage? (Claude Help)", url: "https://support.claude.com/en/articles/8977456-how-do-i-pay-for-my-api-usage"}
+
+# ---------------------------------------------------------------------------
+- id: google
+  name: Google Gemini API (AI Studio) and Google Cloud (Gemini API, Vertex AI / Agent Platform, Cloud Run)
+  last_verified: "2026-12-06"
+  hard_cap:
+    exists: yes_with_conditions
+    scopes: [project, billing_account]
+    behavior: >-
+      Three separate controls exist and they behave differently.
+      (1) AI Studio project spend cap: set per project on the AI Studio Spend page. Google labels it
+      "Experimental" and says you are "subject to overages for around a 10 minute latency period";
+      batch mode and agent sessions "may incur overages beyond your project spend cap".
+      (2) Billing-account tier cap for the Gemini API: Tier 1 $250, Tier 2 $2,000,
+      Tier 3 $20,000 - $100,000 per month, enforced at the billing account level; at the cap service
+      is paused for all linked projects until the 1st of the next month.
+      (3) Cloud Billing "spend cap" budget: a budget scoped to one project and one eligible service
+      (Gemini API, Gemini Enterprise Agent Platform (formerly Vertex AI), Cloud Run, Cloud Run
+      functions) that pauses new usage when estimated cost exceeds the amount. In-flight requests
+      finish and accrue charges, and Google says enforcement "isn't instant and any cost overages
+      are billed as normal".
+    conditions: >-
+      Spend caps are not available for Invoiced (offline) billing accounts. Cloud Billing spend caps
+      cover one project and one service, are monthly only, use estimated list-price costs that
+      exclude credits, and are limited to first-party customers (not resellers).
+  alert_only_budgets: >-
+    Yes. Ordinary Cloud Billing budgets are "alerts-only" unless they are configured as spend cap
+    budgets. Google's own page: an alerts-only budget "doesn't automatically cap Google Cloud or
+    Google Maps Platform usage or spending."
+  auto_reload:
+    status: optional
+    detail: >-
+      For Gemini API Prepay accounts auto-reload is "an optional feature" with a separate optional
+      monthly auto-charge limit. New paid setups are put on Prepay (minimum $5) or offered a choice
+      between Prepay and Postpay; Google says it is moving Gemini API developer accounts from Postpay
+      to Prepay. Maximum prepaid credits are $5,000. Postpay accounts are charged at the end of the
+      month or when costs reach the tier spend cap.
+  automatic_limit_increases:
+    status: documented
+    detail: >-
+      Yes. Tier 2 needs $100 paid + 3 days since first payment; Tier 3 needs $1,000 paid + 30 days.
+      Google: "you will be automatically upgraded to the next tier". Upgrades usually reflect within
+      about 10 minutes. This raises the billing-account cap from $250 to $2,000 to $20,000-$100,000+
+      with no action from you. Per The Register (13 and 15 May 2026), Google confirmed that usage
+      driven by an attacker triggered an automatic raise of one developer's $250 tier, and said it
+      had not reconsidered the policy.
+  enforcement_lag:
+    status: documented
+    detail: >-
+      AI Studio project cap: about 10 minutes of overage possible (billing data can lag "up to
+      around 10 minutes"). Cloud Billing spend caps: enforced on estimated costs, faster than billing
+      reports, but "isn't instant". Cost graphs on the AI Studio Billing and Spend pages can take up to
+      24 hours to update.
+  verify_by_hand:
+    - "aistudio.google.com > Spend > Monthly spend cap > Edit spend cap (per project)"
+    - "aistudio.google.com > Billing (plan: Prepay or Postpay; 'Manage auto-reload'; monthly auto-charge limit)"
+    - "aistudio.google.com > Projects (shows each project's Billing Tier)"
+    - "Google Cloud console > Billing > Budgets & alerts (is the budget a spend cap or alerts-only?)"
+    - "Google Cloud console: open each API key and check its restrictions (which APIs, which websites/IPs/apps may use it)"
+  admin_api_read:
+    available: partial
+    detail: >-
+      Cloud Billing Budget API (billingbudgets.googleapis.com): a budget is a hard cap only if its
+      spendCap field is set; budgets without spendCap are alerts-only. A spend cap budget requires
+      exactly one project and one eligible service. Whether an AI Studio project cap appears as a
+      Cloud Billing budget is addressed by Google's FAQ ("What is the difference between the spend
+      capped budget available within AI Studio and the Cloud Billing console?") but was not
+      confirmed by us.
+    credential: "Google Cloud IAM on the billing account (exact roles not verified)."
+  key_scope_notes: >-
+    Per Google's AI Studio docs, API keys inherit their project's billing status, tier and caps.
+    Per The Register (13 May 2026), Google said it now requires API restrictions when creating keys and
+    that a key can no longer be created that works for both Gemini and Maps; older keys were reported
+    by researchers at Truffle Security to have gained Gemini access when the Gemini API was enabled on
+    their project. A per-key spend cap was not found in the docs checked.
+  not_verified:
+    - "IAM roles needed to read spend cap budgets."
+    - "Whether AI Studio project caps are visible in the Cloud Billing Budget API."
+    - "A per-API-key spend cap (none found)."
+  sources:
+    - {title: "Gemini API billing (ai.google.dev)", url: "https://ai.google.dev/gemini-api/docs/billing"}
+    - {title: "Cloud Billing: create, edit, or delete budgets and budget alerts", url: "https://cloud.google.com/billing/docs/how-to/budgets"}
+    - {title: "Cloud Billing: spend cap budgets", url: "https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps"}
+    - {title: "Cloud Billing Budget API reference (billingAccounts.budgets)", url: "https://cloud.google.com/billing/docs/reference/budget/rest/v1/billingAccounts.budgets"}
+    - {title: "The Register, 13 May 2026 (reporting)", url: "https://www.theregister.com/ai-ml/2026/05/13/google-users-fight-for-refunds-as-unauthorized-api-usage-bills-soar/5239160"}
+    - {title: "The Register, 15 May 2026 (reporting)", url: "https://www.theregister.com/devops/2026/05/15/google-reimburses-register-sources-who-were-victims-of-api-fraud/5241429"}
+
+# ---------------------------------------------------------------------------
+- id: xai
+  name: xAI API (Grok Console)
+  last_verified: "2026-12-06"
+  hard_cap:
+    exists: yes_with_conditions
+    scopes: [team]
+    behavior: >-
+      Default is prepaid credits. With the invoiced billing limit at $0 (the default), "your API
+      requests will be automatically rejected once your prepaid credits are depleted." If invoiced
+      (monthly) billing is enabled, a user-set postpaid spending limit applies: the Management API
+      says the API "will stop functioning once the team has consumed all of the prepaid credits, and
+      the postpaid usage amount has reached the user-set soft spending limit." Setting that limit to 0
+      uses prepaid credits only.
+    conditions: >-
+      Monthly invoiced billing is disabled by default and requested through sales. The API itself
+      calls the postpaid limit a "soft" limit while the billing page describes it as stopping responses.
+  alert_only_budgets: >-
+    The API spend management card shows a warning at 80% of the monthly limit you set. This is a
+    warning, not a stop.
+  auto_reload:
+    status: optional_default_not_documented
+    detail: >-
+      Auto top-up (trigger balance, top-up amount, and "the maximum total value of top-ups that are
+      allowed per month") is documented as a feature. The page does not state whether it is on or off
+      by default. A prepaid balance is only a cap if auto top-up is off or its monthly maximum is low.
+  automatic_limit_increases:
+    status: not_documented
+    detail: "No automatic limit raise was described on the pages checked."
+  enforcement_lag:
+    status: not_documented
+    detail: "No statement about delay or overshoot found."
+  verify_by_hand:
+    - "Grok Console > Billing > API spend management (credit balance, auto top-up settings, monthly top-up maximum)"
+    - "Billing > API Credits (invoiced billing limit; $0 means prepaid only)"
+  admin_api_read:
+    available: partial
+    detail: >-
+      Management API: GET and PUT /v1/billing/teams/{team_id}/postpaid/spending-limits (host
+      management-api.x.ai) read and set the postpaid limit. Needs a Management API key, separate from the
+      inference key. A read for auto top-up settings was not found.
+  not_verified:
+    - "Auto top-up default state."
+    - "Whether the postpaid 'soft' limit can be exceeded in practice."
+  sources:
+    - {title: "Billing, credits & invoices (xAI docs)", url: "https://docs.grok.com/console/billing"}
+    - {title: "Billing management API (xAI docs)", url: "https://docs.grok.com/developers/rest-api-reference/management/billing"}
+
+# ---------------------------------------------------------------------------
+- id: perplexity
+  name: Perplexity API
+  last_verified: "2026-12-06"
+  hard_cap:
+    exists: no_documented
+    scopes: []
+    behavior: >-
+      No configurable monthly spend cap was found in the docs. The balance acts as the limit: "If
+      you run out of credits, your API keys will be blocked until you add to your credit balance."
+      The FAQ says an empty balance can return 402 Payment Required.
+    conditions: "Only holds if auto reload is off."
+  alert_only_budgets:
+    status: not_documented
+    detail: "No budget or alert product was described on the pages checked."
+  auto_reload:
+    status: optional_default_not_documented
+    detail: >-
+      The docs list "Configure Auto Reload (Recommended)" as step 3 of billing setup and the FAQ says to
+      "turn on auto top-up to avoid interruptions". The default state is not stated. Auto reload removes
+      the prepaid balance as a limit.
+  automatic_limit_increases:
+    status: not_documented
+    detail: "Not described on the pages checked."
+  enforcement_lag:
+    status: not_documented
+    detail: "Not described."
+  verify_by_hand:
+    - "Perplexity API settings > Billing (credit balance, 'Change preferences' next to Auto reload)"
+  admin_api_read:
+    available: none_found
+    detail: "No official API to read the balance, auto reload, or a cap was found in the docs checked."
+  not_verified:
+    - "Auto reload default state."
+    - "Whether any spend limit exists for enterprise or invoiced accounts."
+  sources:
+    - {title: "Projects & Billing (Perplexity docs)", url: "https://docs.perplexity.ai/docs/getting-started/projects"}
+    - {title: "FAQ (Perplexity docs)", url: "https://docs.perplexity.ai/docs/resources/faq"}
+
+# ---------------------------------------------------------------------------
+- id: openrouter
+  name: OpenRouter
+  last_verified: "2026-12-06"
+  hard_cap:
+    exists: "yes"
+    scopes: [api_key, workspace]
+    behavior: >-
+      Per-key credit limits (optionally resetting daily, weekly or monthly): once used, "requests
+      with it are rejected until you raise the limit ... or ... until the limit resets"; the
+      capping guide says such requests fail with 403 Forbidden and a "Key limit exceeded" message.
+      Workspace budgets (daily, weekly, monthly, lifetime, any combination): OpenRouter returns
+      403 Forbidden on the next request once a configured limit is reached; available on every plan,
+      changed by organization administrators only.
+    conditions: >-
+      A key created with no limit "lets a leaked key or a runaway agent spend your entire balance,
+      including any auto top-ups" (OpenRouter's wording). Workspace budgets count only OpenRouter
+      credit spend unless "Include BYOK spend" is turned on; otherwise traffic using your own
+      provider keys passes the budget check. Workspace-owned ("system") keys are not covered by
+      per-member guardrail budgets.
+  alert_only_budgets:
+    status: not_documented
+    detail: "Activity and usage views exist; no alert-only budget product was checked."
+  auto_reload:
+    status: optional_default_not_documented
+    detail: >-
+      "Users can top up their balance manually or set up auto top up so that the balance is replenished
+      when it gets below the set threshold." Default state not stated.
+  automatic_limit_increases:
+    status: not_documented
+    detail: "Not described on the pages checked."
+  enforcement_lag:
+    status: not_documented
+    detail: "The capping guide says OpenRouter returns 403 'on the next request'; no overshoot figure given."
+  verify_by_hand:
+    - "openrouter.ai > Keys (credit limit on every key; 'no limit' is the risky setting)"
+    - "Workspace settings > Budgets (limits set? 'Include BYOK spend' on?)"
+    - "Credits page (balance, auto top-up)"
+  admin_api_read:
+    available: "yes"
+    detail: >-
+      GET /api/v1/workspaces/{workspace_ref}/budgets lists workspace budgets (management key;
+      the budgets:view permission per the reference). GET /api/v1/credits returns remaining credits.
+      Reading a key's credit limit through the management keys API was not separately checked.
+    credential: "Organization management key (not an inference key)."
+  not_verified:
+    - "A documented read endpoint for per-key credit limits."
+    - "Auto top-up default state."
+  sources:
+    - {title: "FAQ (OpenRouter docs)", url: "https://openrouter.ai/docs/faq"}
+    - {title: "Authentication and key credit limits", url: "https://openrouter.ai/docs/api_reference/authentication"}
+    - {title: "Capping shared agent keys", url: "https://openrouter.ai/docs/guides/best-practices/capping-shared-agent-keys"}
+    - {title: "List workspace budgets (API reference)", url: "https://openrouter.ai/docs/api/api-reference/workspaces/list-workspace-budgets"}
+    - {title: "Get remaining credits (API reference)", url: "https://openrouter.ai/docs/api/api-reference/credits/get-remaining-credits"}
+
+# ---------------------------------------------------------------------------
+- id: azure
+  name: Azure OpenAI / Microsoft Foundry
+  last_verified: "2026-12-06"
+  hard_cap:
+    exists: yes_with_conditions
+    scopes: [foundry_resource, project]
+    behavior: >-
+      Microsoft Foundry "cost controls" (public preview) can send an alert or block usage at a
+      threshold you set. Blocked requests return HTTP 429 with header x-ms-budget-cause: budget_exceeded.
+      Budgets can be daily, weekly or monthly, in dollars or tokens. Blocking only happens if a
+      "Block usage" threshold is configured; the docs' example is alert at 80% and block at 100%.
+    conditions: >-
+      Public preview, "without a service-level agreement", and Microsoft "doesn't recommend it for
+      production workloads". The request that crosses a threshold can still complete. Changes take up to
+      15 minutes. "If Foundry can't check a request against its cost controls in time, the request runs."
+      A project's cost controls count chat-completions requests but "don't block them"; use a cost control
+      on the Foundry resource to block those. "Every cost control has an end date" and must be edited
+      before it passes. The running total is not reconciled with your bill.
+  alert_only_budgets: >-
+    Yes. Classic Azure Cost Management budgets: "Notifications are triggered when the budget thresholds
+    are exceeded. Resources aren't affected, and your consumption isn't stopped." Budgets are evaluated
+    against cost data every 24 hours. A Foundry cost control with a Send alert action only notifies.
+  auto_reload:
+    status: not_applicable
+    detail: "Azure bills in arrears on a subscription; prepaid auto-reload was not part of the docs checked."
+  automatic_limit_increases:
+    status: not_documented
+    detail: "Not described in the cost-control docs. Model quota is capacity, not a dollar cap."
+  enforcement_lag:
+    status: documented
+    detail: >-
+      Cost controls count usage "as requests run"; crossing request can complete; changes take up to 15
+      minutes; Cost Management budgets evaluate every 24 hours (cost data typically available in 8-24 hours).
+  verify_by_hand:
+    - "Microsoft Foundry web app > Manage > Cost > Cost Control tab (is any threshold set to 'Block usage'? is the end date in the future?)"
+    - "Project > Monitor > Cost Control (lists the controls that apply to the project)"
+    - "Azure web console > Cost Management > Budgets (alert-only; does not stop usage)"
+  admin_api_read:
+    available: preview
+    detail: >-
+      Foundry cost controls are Azure Resource Manager resources of type
+      Microsoft.CognitiveServices/accounts/costControls. A GET to the costControls URL (api-version
+      2026-11-15-preview in the docs example) lists them; add /projects/{project} for project controls.
+    credential: "Azure RBAC; Owner, Contributor and Foundry roles listed in the docs can manage; Reader can view."
+  not_verified:
+    - "Whether the preview will reach general availability, and its enforcement behavior then."
+    - "Any prepaid-credit or auto-reload behavior for Azure OpenAI purchases."
+  sources:
+    - {title: "Cost controls overview (preview), Microsoft Learn", url: "https://learn.microsoft.com/en-us/azure/foundry/concepts/cost-controls"}
+    - {title: "Create and manage cost controls (preview), Microsoft Learn", url: "https://learn.microsoft.com/en-us/azure/foundry/how-to/create-cost-controls"}
+    - {title: "Tutorial: create and manage budgets (Cost Management)", url: "https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets"}
+
+# ---------------------------------------------------------------------------
+- id: aws_bedrock
+  name: AWS Bedrock
+  last_verified: "2026-12-06"
+  hard_cap:
+    exists: yes_with_conditions
+    scopes: [account]
+    behavior: >-
+      An account-level AI budget can "block new Amazon Bedrock requests when the budget's spend reaches
+      100 percent of its limit", using AWS Service Control Policies (SCPs). When blocking starts, AWS
+      Budgets also sends an alert.
+    conditions: >-
+      The budget must be created from the management account of an AWS Organization with SCPs turned on;
+      "You can't block usage from a budget in a member account or a standalone account." AI cost budgets
+      for users and groups "support notifications and don't block usage." The budget must cover only Bedrock
+      with All models selected (filtering by provider or model turns blocking off). When the SCP is
+      attached to the organization root it applies to "every account in the organization except the
+      management account", so usage in the management account itself is not blocked that way.
+  alert_only_budgets: >-
+    Yes. AI cost budgets for users and groups are notification-only; ordinary AWS Budgets notifications do
+    not by themselves stop Bedrock.
+  auto_reload:
+    status: not_applicable
+    detail: "AWS bills in arrears; prepaid auto-reload was not part of the docs checked."
+  automatic_limit_increases:
+    status: not_documented
+    detail: "Not described on the pages checked."
+  enforcement_lag:
+    status: reported
+    detail: >-
+      Reporting (InfoQ, 16 Jul 2026) says AWS Cost Explorer billing data "lags up to 24 hours" and that
+      AWS Budgets evaluates against that delayed data, so budget actions can fire after the money is
+      spent. The AWS pages checked do not give a lag figure. Treat this as reported, not documented.
+  verify_by_hand:
+    - "AWS Billing and Cost Management > Budgets (is there an AI cost budget? is 'Block Bedrock requests' on? is it an account-level budget?)"
+    - "AWS Organizations (are you the management account? are SCPs enabled?)"
+    - "IAM: which identities have Bedrock permissions (full access is a common default)"
+  admin_api_read:
+    available: partial
+    detail: >-
+      Blocking is turned on through the AWS Budgets API call CreateBudgetAction with action type
+      BLOCK_SERVICE (the budget must be a COST budget using the PublicOnDemandCost or
+      EstimatedContractedCost metric). Reading budgets and actions uses the same Budgets API;
+      this was not exercised.
+    credential: "AWS credentials on the organization management account."
+  not_verified:
+    - "Exact describe call for budget actions."
+    - "Billing-data lag figure on AWS's own pages."
+    - "Whether the 'AI cost budget' feature has any enforcement for standalone accounts through other means."
+  sources:
+    - {title: "Blocking Amazon Bedrock usage with an AI budget (AWS)", url: "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-action-block-bedrock.html"}
+    - {title: "Creating an AI cost budget (AWS)", url: "https://docs.aws.amazon.com/cost-management/latest/userguide/create-ai-cost-budget.html"}
+    - {title: "InfoQ, 16 Jul 2026 (reporting)", url: "https://www.infoq.com/news/2026/07/ai-agents-billing-guardrails/"}
+
+# ---------------------------------------------------------------------------
+- id: mistral
+  name: Mistral AI (La Plateforme / Admin Panel)
+  last_verified: "2026-12-06"
+  hard_cap:
+    exists: "yes"
+    scopes: [organization, workspace, user_group, user, api_key]
+    behavior: >-
+      Spending limits stop requests under them with HTTP 402 "until the limit resets or an admin raises
+      it". A separate monthly overage spending cap limits pay-as-you-go spend billed after included
+      monthly usage. With prepaid credits, requests beyond included usage fail with HTTP 402 (code 2308)
+      when credits reach zero.
+    conditions: >-
+      Mistral notes that keys created by a service account count toward no user, and that some older
+      monthly workspace limits count API usage only.
+  alert_only_budgets: >-
+    Emails when spend reaches 90% and 100% of a spending limit. Those emails notify; the limit itself blocks.
+  auto_reload:
+    status: optional_default_not_documented
+    detail: >-
+      Mistral recommends turning on auto recharge ("we recommend that you turn on auto recharge") to
+      avoid interruptions. Default not stated. Auto recharge removes zero balance as a stop.
+  automatic_limit_increases:
+    status: not_documented
+    detail: "Not described on the pages checked."
+  enforcement_lag:
+    status: not_documented
+    detail: "No figure given on the pages checked."
+  verify_by_hand:
+    - "Admin Panel > Billing > Limits (tabs: Organization, Workspaces, Groups, Users, API keys)"
+    - "Subscription page > Monthly overage spending cap"
+    - "Admin Panel > Billing > Billing (credits, Auto Recharge)"
+  admin_api_read:
+    available: "yes"
+    detail: >-
+      Beta Admin API: GET /v1/admin/spending-limits (also /applied and /{limit_id}); GET
+      /v1/admin/spend-limit for the monthly overage cap. Needs an admin-level key (per Mistral's admin
+      docs; exact key type not re-checked).
+  not_verified:
+    - "Exact credential type for the admin endpoints."
+    - "Auto recharge default state."
+  sources:
+    - {title: "Limits (Mistral docs)", url: "https://docs.mistral.ai/admin/billing-usage/limits"}
+    - {title: "Billing (Mistral docs)", url: "https://docs.mistral.ai/admin/billing-usage/billing"}
+    - {title: "Beta Admin: billing endpoints (Mistral API reference)", url: "https://docs.mistral.ai/api/endpoint/beta/admin/billing"}
+
+# ---------------------------------------------------------------------------
+- id: groq
+  name: Groq (GroqCloud)
+  last_verified: "2026-12-06"
+  hard_cap:
+    exists: yes_with_conditions
+    scopes: [organization]
+    behavior: >-
+      A monthly organization-wide spend limit "blocks API access when you reach your monthly cap". Calls from
+      any key then return HTTP 400 with code blocked_api_access. Resets on the 1st of the month.
+    conditions: >-
+      Paid tier and organization-owner permission required; not available on the free tier. One shared limit
+      for all keys. Groq lists no per-key limit on the page checked.
+  alert_only_budgets: >-
+    Yes. Usage alerts by email at chosen USD thresholds (the setup steps suggest 50%, 75% and 90%). Alerts
+    do not stop calls.
+  auto_reload:
+    status: not_documented
+    detail: >-
+      Not described as a feature on the pages checked. Groq's Developer plan uses progressive billing:
+      "an invoice is automatically triggered and payment is deducted when your cumulative usage reaches
+      specific thresholds: $1, $10, $100, $500, and $1,000". That is separate from the spend limit.
+  automatic_limit_increases:
+    status: not_documented
+    detail: "Not described on the pages checked."
+  enforcement_lag:
+    status: documented
+    detail: >-
+      "There's a 10-15 minute delay in spend tracking. This means you might exceed your limit by a small
+      amount during high usage periods."
+  verify_by_hand:
+    - "console.groq.com > Settings > Billing > Limits (is a limit listed? are alert thresholds set?)"
+  admin_api_read:
+    available: none_found
+    detail: "No management or billing endpoint for reading or setting the limit was found in the docs checked."
+  not_verified:
+    - "Whether a spend-limit API exists but is undocumented."
+  sources:
+    - {title: "Spend Limits (GroqDocs)", url: "https://console.groq.com/docs/spend-limits"}
+    - {title: "Billing FAQs (GroqDocs)", url: "https://console.groq.com/docs/billing-faqs"}
+
+# ---------------------------------------------------------------------------
+- id: deepseek
+  name: DeepSeek API
+  last_verified: "2026-12-06"
+  hard_cap:
+    exists: no_documented
+    scopes: []
+    behavior: >-
+      No configurable spend cap was found. The account is prepaid: "402 - Insufficient Balance. Cause: You
+      have run out of balance."
+    conditions: ""
+  alert_only_budgets:
+    status: not_documented
+    detail: "No budget or alert product was found in the docs checked."
+  auto_reload:
+    status: not_documented
+    detail: "No auto top-up feature was found in the docs checked."
+  automatic_limit_increases:
+    status: not_documented
+    detail: "Not described."
+  enforcement_lag:
+    status: not_documented
+    detail: "Not described."
+  verify_by_hand:
+    - "platform.deepseek.com > top-up / balance page (exact page name not verified)"
+  admin_api_read:
+    available: balance_only
+    detail: >-
+      GET /user/balance returns is_available and balance amounts (granted vs topped-up). It reads a balance;
+      it does not read a spending limit, because none is documented. How the endpoint authenticates was not
+      shown on the page we fetched.
+  not_verified:
+    - "Authentication method on the balance endpoint page."
+    - "Name of the console page for balance/top-up."
+    - "Whether any limit or auto top-up exists outside the public docs."
+  sources:
+    - {title: "Get User Balance (DeepSeek API docs)", url: "https://api-docs.deepseek.com/api/get-user-balance/"}
+    - {title: "Error codes (DeepSeek API docs)", url: "https://api-docs.deepseek.com/quick_start/error_codes/"}
+
+# ---------------------------------------------------------------------------
+- id: together
+  name: Together AI
+  last_verified: "2026-12-06"
+  hard_cap:
+    exists: yes_with_conditions
+    scopes: [organization]
+    behavior: >-
+      Prepaid "hard cut-off at $0": API access stops when the prepaid balance reaches zero. Together
+      says "Metering has a short delay, so some usage can arrive after the balance reaches zero. You remain
+      responsible for that usage. The cut-off does not guarantee an exact spending cap."
+    conditions: >-
+      Organization and project budgets are listed as "coming soon". Projects share the organization's
+      balance and "API keys do not currently support independent spending limits." Contracted enterprise
+      accounts can have an in-arrears cut-off at an agreed negative balance.
+  alert_only_budgets: >-
+    Yes. Spend alerts notify admins when monthly organization or project spend reaches a threshold:
+    "Alerts never stop or slow your usage."
+  auto_reload:
+    status: optional_default_not_documented
+    detail: >-
+      Auto-recharge buys credits when the balance falls below a threshold; Together says it "does not cap
+      spend." It is available only when the default payment method is a card; setting a US bank account
+      (ACH) as default turns it off automatically. Default state not stated.
+  automatic_limit_increases:
+    status: not_documented
+    detail: "Not described."
+  enforcement_lag:
+    status: documented
+    detail: "Metering delay is documented; no figure given."
+  verify_by_hand:
+    - "Together console > Billing settings > Credit balance card and Auto-recharge panel"
+    - "Billing settings > Spend alerts"
+  admin_api_read:
+    available: none_found
+    detail: >-
+      Together documents programmatic usage and cost monitoring ("cost analytics"), but no API to read
+      auto-recharge or a spending setting was found.
+  not_verified:
+    - "Exact console page and menu names."
+    - "Auto-recharge default state."
+  sources:
+    - {title: "Spend controls (Together AI docs)", url: "https://docs.together.ai/docs/billing-spend-controls"}
+    - {title: "Spend alerts (Together AI docs)", url: "https://docs.together.ai/docs/billing-spend-alerts"}
+    - {title: "Credits (Together AI docs)", url: "https://docs.together.ai/docs/billing"}
+
+# ---------------------------------------------------------------------------
+- id: fireworks
+  name: Fireworks AI
+  last_verified: "2026-12-06"
+  hard_cap:
+    exists: yes_with_conditions
+    scopes: [account]
+    behavior: >-
+      Monthly spend limit ("monthly-spend-usd" quota). At 100% of the limit "all API requests pause
+      automatically across serverless inference, deployments, and training." By default Fireworks emails
+      a warning at 80%. Raise the limit to resume.
+    conditions: >-
+      "The suspension behavior described here does not apply to Enterprise accounts. Their monthly spend
+      alerts are informational." For legacy self-serve postpaid accounts the tier sets the maximum
+      monthly limit; prepaid accounts can set a limit independently of tier.
+  alert_only_budgets: >-
+    Yes, for Enterprise accounts: monthly spend alerts "do not pause service."
+  auto_reload:
+    status: optional_default_not_documented
+    detail: >-
+      "Auto Reload is separate from the spend limit. Auto Reload purchases credits when your balance is low;
+      it does not change how much usage your account can accrue during the month." Default not stated.
+  automatic_limit_increases:
+    status: documented
+    detail: >-
+      Spending tiers rise as you spend or add credits ("Your new tier activates within minutes") and the tier
+      sets the maximum allowed monthly spend limit for legacy postpaid accounts. A limit you set yourself
+      is not stated to rise automatically.
+  enforcement_lag:
+    status: not_documented
+    detail: "No figure given on the page checked."
+  verify_by_hand:
+    - "Fireworks console: Billing page (warning thresholds) and the account quotas view"
+    - "Command line: firectl quota list (shows monthly-spend-usd)"
+  admin_api_read:
+    available: "yes"
+    detail: >-
+      `firectl quota list`, or the REST call GET /v1/accounts/{account_id}/quotas/{quota_id} (use
+      monthly-spend-usd as the quota id). Needs a Fireworks API key.
+  not_verified:
+    - "Auto Reload default state."
+    - "Exact console menu names."
+  sources:
+    - {title: "Account quotas (Fireworks docs)", url: "https://docs.fireworks.ai/guides/quotas_usage/rate-limits"}
+    - {title: "Get Quota (Fireworks API reference)", url: "https://docs.fireworks.ai/api-reference/get-quota"}
+
+# ---------------------------------------------------------------------------
+- id: replicate
+  name: Replicate
+  last_verified: "2026-12-06"
+  hard_cap:
+    exists: no_documented
+    scopes: []
+    behavior: >-
+      No configurable spend limit was found on the billing pages checked. For prepaid-credit accounts:
+      "As soon as your balance hits zero, we will prevent any new work from starting and shut down any
+      infrastructure we're running for you. In rare cases, a prediction may run over your credit balance.
+      In these instances, we'll automatically charge your default payment method at the end of the month."
+      Accounts billed in arrears have no documented cap.
+    conditions: >-
+      Replicate says it applies stronger rate limits as a prepaid balance runs low and may charge early
+      when usage crosses certain limits "to catch fraud".
+  alert_only_budgets:
+    status: not_documented
+    detail: "Not described on the pages checked."
+  auto_reload:
+    status: optional_default_not_documented
+    detail: >-
+      "You can optionally choose to set up auto reload" (minimum threshold $5, minimum reload balance $15).
+      Auto reload is described as optional; a default state is not otherwise stated.
+  automatic_limit_increases:
+    status: not_documented
+    detail: "Not described."
+  enforcement_lag:
+    status: documented
+    detail: "Docs say a prediction can run over the credit balance 'in rare cases'; no figure given."
+  verify_by_hand:
+    - "replicate.com > Account > Billing (billing method: prepaid credit or arrears; auto reload setting)"
+  admin_api_read:
+    available: none_found
+    detail: "No billing-settings API was found in the docs checked."
+  not_verified:
+    - "Whether a monthly spend limit exists for some accounts (earlier research suggested one was deprecated; not re-confirmed)."
+    - "Exact console menu names."
+  sources:
+    - {title: "Billing (Replicate docs)", url: "https://replicate.com/docs/topics/billing"}
+    - {title: "Prepaid credit (Replicate docs)", url: "https://replicate.com/docs/topics/billing/prepaid-credit"}
+    - {title: "Rate limits (Replicate docs)", url: "https://replicate.com/docs/topics/predictions/rate-limits"}

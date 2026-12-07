@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="wrap page">
+  <header class="page-head">
+    <h1>What the provider’s docs say</h1>
+    <p class="lede">A record of what each provider’s own documentation says about spending limits. It is not a ranking, score or grade, and the providers are listed in the order of the data file, not in order of merit.</p>
+    <p class="status-line">Dataset version {{ dataset.version }} ({{ dataset.date.isoformat() }}). Facts last verified <time datetime="{{ dataset.verified_on.isoformat() }}">{{ dataset.verified_on.isoformat() }}</time>. An entry older than {{ stale_after_days }} days is marked “re-verification due”.</p>
+  </header>
+
+  <section class="prose" aria-labelledby="words">
+    <h2 id="words">Words used on this page</h2>
+    {{ words }}
+    <p>In the entries below, status words appear exactly as they are written in the data file, for example <code>not_documented</code>.</p>
+    <details class="legend">
+      <summary>Every status word on this page, and what it means</summary>
+      {% for label, entries in vocabulary %}
+      <h3>{{ label }}</h3>
+      <dl class="terms">
+        {% for word, meaning in entries %}
+        <div><dt><code>{{ word }}</code></dt><dd>{{ meaning }}</dd></div>
+        {% endfor %}
+      </dl>
+      {% endfor %}
+      <p><code>yes_with_conditions</code> means the cap exists but the conditions listed in the entry decide whether it protects you.</p>
+    </details>
+  </section>
+
+  <fieldset class="filters needs-js" id="provider-filters">
+    <legend>Filter the list</legend>
+    <div>
+      <label for="filter-name">Find a provider</label>
+      <input type="search" id="filter-name" autocomplete="off" spellcheck="false">
+    </div>
+    <div>
+      <label for="filter-cap">Hard cap in the provider account</label>
+      <select id="filter-cap">
+        <option value="">Any</option>
+        {% for word, label in cap_options %}
+        <option value="{{ word }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <p id="filter-count" role="status">Showing {{ providers | length }} of {{ providers | length }} providers.</p>
+  </fieldset>
+
+  <nav class="jump" aria-label="Providers">
+    <ul>
+      {% for p in providers %}
+      <li><a href="#{{ p.anchor }}">{{ p.short_name }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+
+  <div class="cards" id="providers" data-stale-after="{{ stale_after_days }}">
+    {% for p in providers %}
+    <article class="card provider" id="{{ p.anchor }}" data-name="{{ p.name | lower }}" data-cap="{{ p.cap.exists }}" aria-labelledby="{{ p.anchor }}-name">
+      <header>
+        <h2 id="{{ p.anchor }}-name">{{ p.name }}</h2>
+        <p class="verified">Last verified <time datetime="{{ p.last_verified.isoformat() }}" data-verified="{{ p.last_verified.isoformat() }}">{{ p.last_verified.isoformat() }}</time>
+          <span class="badge due"{% if not p.stale %} hidden{% endif %}>Re-verification due</span></p>
+      </header>
+      <dl class="facts">
+        <div>
+          <dt>Hard cap in the provider account</dt>
+          <dd><span class="chip"><code>{{ p.cap.exists }}</code></span> {{ p.cap_label }}</dd>
+        </div>
+        <div>
+          <dt>Scopes</dt>
+          <dd>{% if p.cap.scopes %}{% for scope in p.cap.scopes %}<span class="chip"><code>{{ scope }}</code></span> {% endfor %}{% else %}None documented{% endif %}</dd>
+        </div>
+        <div>
+          <dt>What happens when the cap is hit</dt>
+          <dd>{{ p.cap.behavior | md }}</dd>
+        </div>
+        {% if p.cap.get("conditions") %}
+        <div>
+          <dt>Conditions</dt>
+          <dd>{{ p.cap.conditions | md }}</dd>
+        </div>
+        {% endif %}
+        <div>
+          <dt>Alert-only budgets</dt>
+          <dd>{% if p.alerts_status %}<span class="chip"><code>{{ p.alerts_status }}</code></span> {% endif %}{{ p.alerts_detail | md }}</dd>
+        </div>
+        <div>
+          <dt>Auto-reload or top-up</dt>
+          <dd><span class="chip"><code>{{ p.reload.status }}</code></span> {{ p.reload.detail | md }}</dd>
+        </div>
+      </dl>
+      <details>
+        <summary>More about {{ p.short_name }}<span class="visually-hidden">: automatic increases, enforcement lag, how to check by hand</span></summary>
+        <dl class="facts">
+          <div>
+            <dt>Automatic limit or tier increases</dt>
+            <dd><span class="chip"><code>{{ p.increases.status }}</code></span> {{ p.increases.detail | md }}</dd>
+          </div>
+          <div>
+            <dt>Enforcement lag or overshoot</dt>
+            <dd><span class="chip"><code>{{ p.lag.status }}</code></span> {{ p.lag.detail | md }}</dd>
+          </div>
+          {% if p.key_notes %}
+          <div>
+            <dt>API key notes</dt>
+            <dd>{{ p.key_notes | md }}</dd>
+          </div>
+          {% endif %}
+          <div>
+            <dt>How to check by hand</dt>
+            <dd>
+              <ul>{% for step in p.verify_by_hand %}<li>{{ step | md }}</li>{% endfor %}</ul>
+              {% if p.checklist_anchor %}<p><a href="{{ url('checklist/') }}#{{ p.checklist_anchor }}">Checklist section for {{ p.short_name }}</a></p>{% endif %}
+            </dd>
+          </div>
+          <div>
+            <dt>Admin API to read the setting</dt>
+            <dd><span class="chip"><code>{{ p.api.available }}</code></span> {{ p.api.detail | md }}
+              {% if p.api.get("note") %}<p>Note: {{ p.api.note | md }}</p>{% endif %}
+              {% if p.api.get("credential") %}<p>Credential: {{ p.api.credential | md }}</p>{% endif %}
+              <p class="aside">Recorded as a fact only. This project asks for no credentials.</p>
+            </dd>
+          </div>
+          {% if p.not_verified %}
+          <div>
+            <dt>Not verified (do not rely on these)</dt>
+            <dd><ul>{% for item in p.not_verified %}<li>{{ item | md }}</li>{% endfor %}</ul></dd>
+          </div>
+          {% endif %}
+        </dl>
+      </details>
+      <footer>
+        <h3>Sources</h3>
+        {% with sources = p.sources %}{% include "_sources.html" %}{% endwith %}
+        <p class="watch">{% with w = p.watch %}{% include "_watch.html" %}{% endwith %}</p>
+        <p class="aside"><a href="{{ url('corrections/') }}">Report an error in this entry</a></p>
+      </footer>
+    </article>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url('assets/js/providers.js') }}" defer></script>
+{% endblock %}

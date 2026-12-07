@@ -1,0 +1,87 @@
+# Index of verified AI-API bill-shock incidents.
+# Each entry is one reported incident with a link to the reporting we read. We confirmed the figures below
+# against the linked article on the verification date. Nothing here is a finding of fault by us.
+# "self_reported" means the main facts come from the affected customer's own account as quoted by the outlet.
+# See CONTRIBUTING.md to submit another and CORRECTIONS.md to dispute an entry.
+
+schema_version: 1
+last_verified: "2026-12-06"
+
+incidents:
+  - id: 2026-02-gemini-82k
+    file: 2026-02-gemini-82k.md
+    date_of_incident: "2026-02-11 to 2026-02-12"
+    date_reported: "2026-03-03"
+    provider: Google (Gemini API via Google Cloud)
+    amount: "$82,314.44 in 48 hours"
+    amount_usd: 82314.44
+    usual_monthly_spend: "about $180"
+    victim_type: "three-developer startup (Mexico-based, per the article)"
+    cause: "A Google Cloud API key was compromised and used for Gemini 3 Pro Image and Gemini 3 Pro Text calls."
+    outcome: "At the time of reporting Google had not said whether it would waive the charge; the customer said Google cited its shared-responsibility model. No later outcome found in this pass."
+    evidence: self_reported
+    sources:
+      - {title: "The Register, 3 Mar 2026", url: "https://www.theregister.com/2026/03/03/gemini_api_key_82314_dollar_charge/", accessed: "2026-12-06"}
+
+  - id: 2026-03-gemini-10k-maps-key
+    file: 2026-03-gemini-10k-maps-key.md
+    date_of_incident: "2026-03 (day not given)"
+    date_reported: "2026-05-13"
+    provider: Google (Gemini API via Google Cloud)
+    amount: "$10,138 charged to a credit card; about $3,000 then $5,000 more within minutes, per the customer"
+    amount_usd: 10138
+    usual_monthly_spend: "under $50 a month, per the customer"
+    victim_type: "founder of a small company that uses Google Maps in its product"
+    cause: "A public Google Maps key was used for Gemini image and Veo 3 video generation after the Gemini API was enabled in the same project (explanation by a security researcher quoted in the article)."
+    outcome: "Google initially found no evidence of fraud and declined a refund; Google later reimbursed this customer (The Register, 15 May 2026)."
+    evidence: self_reported
+    sources:
+      - {title: "The Register, 13 May 2026", url: "https://www.theregister.com/ai-ml/2026/05/13/google-users-fight-for-refunds-as-unauthorized-api-usage-bills-soar/5239160", accessed: "2026-12-06"}
+      - {title: "The Register, 15 May 2026 (follow-up)", url: "https://www.theregister.com/devops/2026/05/15/google-reimburses-register-sources-who-were-victims-of-api-fraud/5241429", accessed: "2026-12-06"}
+
+  - id: 2026-04-gemini-12k-tier-upgrade
+    file: 2026-04-gemini-12k-tier-upgrade.md
+    date_of_incident: "2026-04-29"
+    date_reported: "2026-05-13"
+    provider: Google (Gemini API via Google Cloud)
+    amount: "about AUD 17,000 (reported as about US$12,000); the follow-up article gives $17,000"
+    amount_usd: 12000
+    amount_note: "The two Register articles give different figures (US$12,000 vs $17,000); the first says AUD 17,000 is about US$12,000. We record the lower USD figure and flag the discrepancy."
+    usual_monthly_spend: "not stated"
+    victim_type: "independent developer (Sydney, per the article) with a side project"
+    cause: "Unauthorized use of the developer's API key. The developer had a $250 spending tier; Google said the usage itself triggered an automatic upgrade of the cap (Tier 3 qualification: at least $1,000 paid and 30 days since first payment)."
+    outcome: "Google reimbursed the customer (The Register, 15 May 2026). Google said it would keep its automatic tier-upgrade policy."
+    evidence: reporting_with_company_statement
+    sources:
+      - {title: "The Register, 13 May 2026", url: "https://www.theregister.com/ai-ml/2026/05/13/google-users-fight-for-refunds-as-unauthorized-api-usage-bills-soar/5239160", accessed: "2026-12-06"}
+      - {title: "The Register, 15 May 2026 (follow-up)", url: "https://www.theregister.com/devops/2026/05/15/google-reimburses-register-sources-who-were-victims-of-api-fraud/5241429", accessed: "2026-12-06"}
+
+  - id: 2026-04-google-cloud-18k-cloud-run
+    file: 2026-04-google-cloud-18k-cloud-run.md
+    date_of_incident: "2026-04 (earlier in the month of publication; day not given)"
+    date_reported: "2026-04-22"
+    provider: Google (Google Cloud, AI Studio, Cloud Run)
+    amount: "A$25,672.86 (about US$18,391.78) overnight, with a A$10 (about US$7) budget"
+    amount_usd: 18391.78
+    usual_monthly_spend: "not stated"
+    victim_type: "AI consultant / small-company founder (Australia-based, per the article)"
+    cause: "A Cloud Run service published from AI Studio months earlier had a public URL; Google's proxy signed requests with an API key stored as a plaintext environment variable in the container (the customer's own account). More than 60,000 requests were reported."
+    outcome: "Per the article, the charge appeared to have been waived and the transactions that went through were credited back by the customer's bank; the matter was not fully settled when published."
+    evidence: self_reported
+    sources:
+      - {title: "Tom's Hardware, 22 Apr 2026", url: "https://www.tomshardware.com/tech-industry/artificial-intelligence/google-cloud-customer-wakes-up-to-usd18-000-bill-despite-usd7-budget-thanks-to-forgotten-public-api-key-attacker-put-in-60-000-requests-and-blasted-through-usd1-400-spending-cap", accessed: "2026-12-06"}
+
+  - id: 2026-07-bedrock-14k-day
+    file: 2026-07-bedrock-14k-day.md
+    date_of_incident: "not stated (reported 2026-07-16)"
+    date_reported: "2026-07-16"
+    provider: AWS (Amazon Bedrock, Claude models)
+    amount: "$14,000 in a single day"
+    amount_usd: 14000
+    usual_monthly_spend: "$10 to $15 per month"
+    victim_type: "three-person agency"
+    cause: "Attackers extracted static AWS access keys from an EC2 instance and used them for Claude model invocations. The keys carried Bedrock Full Access and all models were enabled by default (per the AWS consultant's account as relayed by InfoQ)."
+    outcome: "Not stated in the article."
+    evidence: self_reported
+    sources:
+      - {title: "InfoQ, 16 Jul 2026", url: "https://www.infoq.com/news/2026/07/ai-agents-billing-guardrails/", accessed: "2026-12-06"}

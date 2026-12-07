@@ -1,0 +1,4 @@
+# The dependency audit tool, kept apart so the test tools stay small.
+# Pinned, with hashes, in requirements-audit.txt.
+# Regenerate: uv pip compile --generate-hashes --python-version 3.13 requirements-audit.in -o requirements-audit.txt
+pip-audit==2.10.1

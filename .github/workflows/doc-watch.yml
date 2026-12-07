@@ -1,0 +1,184 @@
+name: Doc watch
+
+# Once a week, read every source page cited in data/providers.yaml and
+# incidents/incidents.yaml and compare it with the hash recorded in data/watch/.
+#
+# - A page changed:            an issue labelled doc-changed, with an excerpt and an archive link.
+# - A link is broken:          an issue labelled broken-source.
+# - An entry is 90+ days old:  an issue labelled reverify-due.
+# - New hashes:                a pull request that touches only data/watch/. Never a push to main.
+#
+# The watch never edits the facts. It uses no API key and no paid service: only the token
+# GitHub gives every workflow run. To let it open its pull request, switch on
+# Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"    # Mondays, 06:17 UTC
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Run even though the watch already ran in the last six days"
+        type: boolean
+        default: false
+  # To try the watch against the live pages from a pull request, a maintainer adds the label
+  # "watch-self-test" to it. Every page is then read twice and nothing is written: no hash,
+  # no issue, no pull request. It runs once per labelling, never on a plain push, so that
+  # work on a pull request does not keep asking other people's sites for pages.
+  pull_request:
+    types: [labeled]
+
+permissions: {}
+
+concurrency:
+  group: doc-watch-${{ github.event_name == 'pull_request' && github.ref || 'run' }}
+  cancel-in-progress: false
+
+env:
+  BRANCH: doc-watch/hashes
+
+jobs:
+  self-test:
+    name: Self-test (reads pages, writes nothing)
+    if: github.event_name == 'pull_request' && github.event.label.name == 'watch-self-test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --require-hashes -r requirements.txt
+      - name: Read every source page twice and compare
+        run: python scripts/doc_watch.py self-test
+
+  watch:
+    name: Watch
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write         # to push the branch that holds the new hashes
+      pull-requests: write    # to open the pull request for that branch
+      issues: write           # to open and update the issues
+      actions: read           # to see when the watch last ran
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: No more than one run a week
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force }}
+          THIS_RUN: ${{ github.run_id }}
+        run: |
+          last=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/doc-watch.yml/runs?status=success&per_page=20" \
+            --jq "[.workflow_runs[] | select(.event != \"pull_request\" and .id != ${THIS_RUN})][0].run_started_at // empty")
+          if [ -z "$last" ]; then
+            echo "No earlier run found."
+            exit 0
+          fi
+          age_days=$(( ( $(date -u +%s) - $(date -u -d "$last" +%s) ) / 86400 ))
+          echo "The watch last ran on ${last}, ${age_days} day(s) ago."
+          if [ "$age_days" -lt 6 ] && [ "$FORCE" != "true" ]; then
+            echo "::error::The doc watch already ran ${age_days} day(s) ago. It reads other people's sites, so it runs at most once a week. To run it anyway, start it again with 'force' ticked."
+            exit 1
+          fi
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - run: python -m pip install --require-hashes -r requirements.txt
+
+      # If last week's hashes are still waiting in an open pull request, start from them,
+      # so the same change is not reported twice.
+      - name: Start from hashes that are waiting to be merged
+        id: pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          pending=false
+          if git ls-remote --exit-code --heads "$remote" "$BRANCH" >/dev/null 2>&1; then
+            open=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base main --state open --json number --jq 'length')
+            if [ "$open" -gt 0 ]; then
+              git fetch --quiet "$remote" "$BRANCH"
+              git checkout FETCH_HEAD -- data/watch
+              git branch --force pending-hashes FETCH_HEAD
+              pending=true
+              echo "Starting from the hashes in the open pull request."
+            else
+              echo "Branch ${BRANCH} is left over from a pull request that is no longer open. Removing it."
+              git push --quiet "$remote" --delete "$BRANCH"
+            fi
+          fi
+          echo "pending=${pending}" >> "$GITHUB_OUTPUT"
+
+      # This step reads pages from other sites. It is given no token.
+      - name: Read the source pages
+        run: python scripts/doc_watch.py run --report "$RUNNER_TEMP/watch-report.json"
+
+      - name: Open or update issues
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/doc_watch.py issues --report "$RUNNER_TEMP/watch-report.json"
+
+      - name: Propose the new hashes in a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PENDING: ${{ steps.pending.outputs.pending }}
+        run: |
+          if [ -z "$(git status --porcelain -- data/watch)" ]; then
+            echo "No hash changed. Nothing to propose."
+            exit 0
+          fi
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          today=$(date -u +%F)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Carry the new files across to the branch, then commit only data/watch/.
+          rm -rf "$RUNNER_TEMP/watch-new"
+          cp -r data/watch "$RUNNER_TEMP/watch-new"
+          git checkout --quiet -- data/watch
+          git clean --quiet -fd -- data/watch
+          if [ "$PENDING" = "true" ]; then
+            git checkout --quiet -B "$BRANCH" pending-hashes
+          else
+            git checkout --quiet -b "$BRANCH"
+          fi
+          rm -rf data/watch
+          cp -r "$RUNNER_TEMP/watch-new" data/watch
+          git add --all -- data/watch
+          if git diff --cached --quiet; then
+            echo "Nothing new compared with the open pull request."
+            exit 0
+          fi
+          if git diff --cached --name-only | grep -v '^data/watch/'; then
+            echo "::error::The watch tried to commit a file outside data/watch/. Stopping."
+            exit 1
+          fi
+          git commit --quiet -m "Doc watch: update source page hashes (${today})"
+          git push --quiet "$remote" "HEAD:refs/heads/${BRANCH}"
+
+          if [ "$PENDING" = "true" ]; then
+            echo "Added the new hashes to the open pull request."
+            exit 0
+          fi
+          body="The weekly doc watch read the source pages cited in the data files and recorded new hashes.
+
+          This pull request changes only \`data/watch/\`. It does not change any fact. If a page changed, an issue labelled \`doc-changed\` says which one; a person re-reads the page and updates the entry separately.
+
+          Merging this records the pages as they are now, so the same change is not reported again. See \`data/watch/README.md\`."
+          if ! gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" \
+              --title "Doc watch: update source page hashes (${today})" --body "$body"; then
+            echo "::error::The new hashes are on branch ${BRANCH}, but the pull request could not be opened. Switch on Settings > Actions > General > 'Allow GitHub Actions to create and approve pull requests', or open the pull request from that branch by hand."
+            exit 1
+          fi

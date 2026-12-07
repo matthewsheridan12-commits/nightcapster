@@ -1,0 +1,11 @@
+{# What the doc watch knows about one entry's source pages. #}
+{% if not w.watched %}
+The doc watch has not recorded these source pages yet.
+{% elif w.last_changed %}
+The doc watch last found a change in these source pages on <time datetime="{{ w.last_changed.isoformat() }}">{{ w.last_changed.isoformat() }}</time>.
+{% else %}
+The doc watch has found no change in these source pages since it first recorded them on <time datetime="{{ w.since.isoformat() }}">{{ w.since.isoformat() }}</time>.
+{% endif %}
+{% if w.watched and w.watched < w.total %}
+It can read {{ w.watched }} of the {{ w.total }} pages automatically; the others are checked by hand.
+{% endif %}

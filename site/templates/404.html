@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block main %}
+<div class="wrap page">
+  <header class="page-head">
+    <h1>Page not found</h1>
+    <p class="lede">There is no page at this address. It may have moved.</p>
+  </header>
+  <ul>
+    <li><a href="{{ url('') }}">Home</a></li>
+    {% for path, label in nav %}
+    <li><a href="{{ url(path) }}">{{ label }}</a></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}
