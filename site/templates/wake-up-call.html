@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="hero wake-hero">
+  <div class="wrap">
+    <div>
+      <h1>Wake-Up Call</h1>
+      <p class="tagline">See the bill you could wake up to.</p>
+      <p class="lede">Pick a provider, your setup and a spend rate. Wake-Up Call shows the bill you could wake up to: the maximum possible charge after {{ window_text }}, at an assumed runaway or abuse spend rate, before anything in the provider’s documented controls actually stops spend.</p>
+      <p class="hero-note">{{ notice }}</p>
+      <p class="status-line">
+        Dataset version {{ dataset.version }} ({{ dataset.date.isoformat() }}).
+        Facts last verified <time datetime="{{ dataset.verified_on.isoformat() }}">{{ dataset.verified_on.isoformat() }}</time>.
+      </p>
+    </div>
+    <span class="moon" aria-hidden="true"></span>
+  </div>
+</section>
+
+<div class="wrap page">
+  <noscript><p class="notice">The calculator on this page needs JavaScript. With JavaScript off, the table below still shows what the data says for each provider about caps, alerts, auto-reload, automatic increases and enforcement lag, with “unknown” where the data gives no figure.</p></noscript>
+
+  <div class="wake needs-js" id="wake" data-providers-url="{{ url('providers/') }}" data-incidents-url="{{ url('incidents/') }}">
+    <form id="wake-form" class="wake-form" novalidate>
+      <div class="field">
+        <label for="wake-provider">Provider</label>
+        <select id="wake-provider" autocomplete="off">
+          {% for id, name in choices %}
+          <option value="{{ id }}">{{ name }}</option>
+          {% endfor %}
+        </select>
+        <p class="aside" id="wake-provider-note"></p>
+      </div>
+
+      <div id="wake-setup" class="wake-setup"></div>
+
+      <div class="field">
+        <label for="wake-rate">Runaway or abuse spend rate, in US dollars an hour</label>
+        <input type="text" inputmode="decimal" id="wake-rate" autocomplete="off" spellcheck="false" aria-describedby="wake-rate-hint wake-rate-error">
+        <p class="aside" id="wake-rate-hint">You choose this number. It is an assumption, not a fact about any provider.</p>
+        <p class="error" id="wake-rate-error" hidden></p>
+        {% if starts %}
+        <p class="start-head" id="wake-starts-title">Or start from the average rate a reported incident implies:</p>
+        <ul class="starts" aria-labelledby="wake-starts-title">
+          {% for s in starts %}
+          <li>
+            <button type="button" class="start" data-incident="{{ s.id }}" data-rate="{{ s.rate_text }}">Use {{ s.rate }} an hour</button>
+            <span class="start-note">Reported: {{ s.amount }} ({{ s.provider }}). Averaged over {{ s.window }}, read from the words “{{ s.phrase }}” in the incident’s <code>amount</code>.
+              <a href="{{ url(s.path) }}">Incident <code>{{ s.id }}</code></a>.
+              {% for src in s.sources %}{{ src.title }}, read <time datetime="{{ src.accessed.isoformat() }}">{{ src.accessed.isoformat() }}</time>{% if not loop.last %}; {% endif %}{% endfor %}.</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+
+      <p class="wake-go"><button type="submit" class="primary">Show the bill</button> <span class="aside">The figures also update as you type.</span></p>
+    </form>
+
+    <section id="wake-results" class="wake-results" aria-labelledby="wake-results-title">
+      <h2 id="wake-results-title" tabindex="-1">The bill you could wake up to</h2>
+      <p id="wake-summary" class="wake-summary" role="status">Type a spend rate to see the figures.</p>
+      <ol id="wake-figures" class="wake-figures" hidden></ol>
+      <div id="wake-best" class="panel" hidden>
+        <h3>The one setting that shrinks the {{ compare_hours }}-hour figure the most</h3>
+        <p id="wake-best-text"></p>
+      </div>
+      <div id="wake-notes" hidden>
+        <h3>What the data says about this setup</h3>
+        <ul id="wake-notes-list" class="wake-notes"></ul>
+      </div>
+      <details id="wake-text" hidden>
+        <summary>Read the dataset’s own words behind these figures</summary>
+        <dl id="wake-text-list" class="terms"></dl>
+        <p><a id="wake-entry-link" href="{{ url('providers/') }}">The full entry on the provider facts page</a></p>
+      </details>
+      <p class="notice">{{ notice }} Everything is worked out in your browser. Nothing you type is sent anywhere or saved.</p>
+    </section>
+  </div>
+
+  <section aria-labelledby="wake-table-title">
+    <h2 id="wake-table-title">What the data says, provider by provider</h2>
+    <p class="section-lede">The status word in each field of the data file, and the figures the calculator reads from that field. Where the data gives no figure, the table says unknown. The providers are in the order of the data file, not in order of merit.</p>
+    <section class="table-scroll" aria-label="Documented caps, alerts, auto-reload, automatic increases and enforcement lag, by provider" tabindex="0">
+      <table class="wake-table">
+        <thead>
+          <tr>
+            <th scope="col">Provider</th>
+            <th scope="col">Hard cap in the provider account</th>
+            <th scope="col">Alert-only budgets</th>
+            <th scope="col">Auto-reload or top-up</th>
+            <th scope="col">Automatic limit or tier increases</th>
+            <th scope="col">Enforcement lag or overshoot</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr id="wake-row-{{ row.anchor }}">
+            <th scope="row">
+              <a href="{{ url('providers/') }}#{{ row.anchor }}">{{ row.name }}</a>
+              <span class="read">Last verified <time datetime="{{ row.last_verified }}">{{ row.last_verified }}</time></span>
+            </th>
+            <td>
+              <span class="chip"><code>{{ row.cap_status }}</code></span> {{ labels.cap[row.cap_status] }}
+              {% if row.cap_figures %}
+              <ul>{% for f in row.cap_figures %}<li>{{ f.label }}: {{ f.qualified }}</li>{% endfor %}</ul>
+              {% elif row.cap_status != "no_documented" %}
+              <p>The amount is one you set; the data gives no figure.</p>
+              {% endif %}
+            </td>
+            <td>{% if row.alerts_status %}<span class="chip"><code>{{ row.alerts_status }}</code></span> {% endif %}{{ row.alerts_detail | md }}</td>
+            <td>
+              <span class="chip"><code>{{ row.reload_status }}</code></span> {{ labels.reload[row.reload_status] }}
+              {% if row.reload_figures %}<ul>{% for f in row.reload_figures %}<li>{{ f.label }}: {{ f.qualified }}</li>{% endfor %}</ul>{% endif %}
+            </td>
+            <td>
+              <span class="chip"><code>{{ row.increase_status }}</code></span> {{ labels.increase[row.increase_status] }}
+              {% if row.increase_figures %}<ul>{% for f in row.increase_figures %}<li>{{ f.label }}: {{ f.qualified }}</li>{% endfor %}</ul>{% endif %}
+            </td>
+            <td>
+              <span class="chip"><code>{{ row.lag_status }}</code></span>
+              {% if row.lag_figures %}
+              <ul>{% for f in row.lag_figures %}<li>{{ f.label }}: {{ f.qualified }}{% if f.basis != "documented" %} (<code>{{ f.basis }}</code>){% endif %}</li>{% endfor %}</ul>
+              {% else %}
+              Unknown: the data gives no figure.
+              {% endif %}
+              {% if row.display_figures %}<ul>{% for f in row.display_figures %}<li>{{ f.label }}: {{ f.qualified }}</li>{% endfor %}</ul>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    <p class="aside">Each figure is copied from the text of the field in its column. The full text, the sources and the dates they were read are on <a href="{{ url('providers/') }}">the provider facts page</a>.</p>
+  </section>
+
+  <section class="prose" aria-labelledby="wake-read">
+    <h2 id="wake-read">How to read the figures</h2>
+    <ul>
+      <li>Spend runs at the rate you type until a documented stopping condition that is switched on in your setup applies. Then it stops, except for a lag or overshoot the data records.</li>
+      <li>An alerts-only budget never stops spend. A hard cap counts only when your setup has it switched on.</li>
+      <li>A lag is added only when the data states a figure for it. Where the data records an overshoot without a figure, or records nothing, the page says the overshoot is unknown. It does not guess one.</li>
+      <li>A delay in a cost graph or dashboard is not a delay in stopping spend, and is not used.</li>
+      <li>An automatic tier increase is applied only when you switch that assumption on. It is off to begin with. A tier figure holds only for an account that has not met the documented conditions for a higher tier; for an account that has met them, it is a floor, not a maximum.</li>
+    </ul>
+    <p>{{ notice }} Real behavior can differ from documentation. <a href="{{ url('method/') }}#wake-up-call">The method page explains the arithmetic and its limits</a>.</p>
+    <p>The calculator’s inputs are free to download and reuse: <a href="{{ url('data/wake-up-call.json') }}">wake-up-call.json</a> holds the fields, sources and dates it reads, generated from the data files, and <a href="{{ url('data/wake-up-call-examples.json') }}">wake-up-call-examples.json</a> holds worked examples with their answers.</p>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url('assets/js/wake-up-call-data.js') }}" defer></script>
+<script src="{{ url('assets/js/wake-up-call.js') }}" defer></script>
+{% endblock %}

@@ -59,6 +59,55 @@ Incident submissions need evidence (see [CONTRIBUTING.md](CONTRIBUTING.md)). Whe
 - If a provider page can no longer be found, we mark the affected cells **unverified** until we find a replacement.
 - Each release's changes are listed in [CHANGELOG.md](CHANGELOG.md); every correction is logged in [CORRECTIONS.md](CORRECTIONS.md).
 
+## Wake-Up Call
+
+[Wake-Up Call](site/templates/wake-up-call.html) is a calculator on the website. Its promise is one line: see the bill you could wake up to. You pick a provider, your setup and a spend rate, and it shows the maximum possible charge after 1 hour, 24 hours and 48 hours, at that assumed runaway or abuse spend rate, before anything in the provider's documented controls actually stops spend. It also says which single setting, among those you can change and the data covers, shrinks the 48-hour figure the most.
+
+**Wake-Up Call is a model of documented controls, not a prediction of a real bill. It is not financial advice.** It reads documentation, and real behavior can differ from documentation.
+
+### Where its numbers come from
+
+- **Provider figures** are copied from the text of a named field in [data/providers.yaml](data/providers.yaml) each time the site is built. The rules of the model are in [scripts/nc_wakeup.py](scripts/nc_wakeup.py); the figures are not. If the wording in the data file changes so that a figure can no longer be found, the build stops and says which one.
+- **The spend rate** is typed by you. It is an assumption, not a fact about any provider. You can start from the average rate a reported incident implies: the reported amount divided by the reported window. That is offered only for incidents whose `amount` states a window ("in 48 hours", or "in a single day", read as 24 hours). The page shows the rate as you typed it, to six decimal places at most, and shows a figure above zero but under one cent as "less than US$0.01", never as zero.
+- **Cap amounts and balances** that a customer sets are typed by you.
+- **Every figure on the page has a citation**: the field it rests on, the sources of that provider entry, and the date they were read. The data file does not record which source page supports which field, so a citation lists every source of the entry.
+- The calculator's inputs are published on the site as JSON, generated from the data files, for anyone to download and reuse. The page works them out in your browser and sends nothing anywhere.
+
+### The arithmetic
+
+Spend runs at the rate until a documented stopping condition that is switched on in the chosen setup applies. Then it stops, except for a documented lag or overshoot.
+
+- **An alerts-only budget never stops spend.** The page uses each provider's own wording from the data file.
+- **A hard cap counts only when the chosen setup has it switched on**, at the scope and under the conditions the data file records. A monthly cap bounds a 48-hour window. The model treats the whole cap as unspent when the window starts, and the window as not crossing the day the cap resets.
+- **A lag is added only where the data file states a figure for it.** Today that is the Google AI Studio project spend cap (about 10 minutes of overage), the Groq spend limit (a 10 to 15 minute delay in spend tracking; the longer figure is used) and the AWS Bedrock blocking budget (billing data that lags up to 24 hours). The AWS figure comes from reporting, not from AWS's own pages, and is labelled **reported** wherever it is used.
+- **Where an overshoot is documented without a figure, or nothing is documented, the page says the overshoot is unknown.** The figure is shown as the cap "plus an unknown overshoot", with the most it could be inside the window. No figure is invented, and unknown is not treated as zero.
+- **A display delay is not an enforcement delay.** Google's cost graphs can take up to 24 hours to update; that is not used. Two Azure delays are shown as notes and are not added to a figure: a new or changed Foundry cost control can take up to 15 minutes to apply, and Cost Management budgets, which only alert, are evaluated every 24 hours.
+- **A prepaid balance counts as a stop only where the data file's own words tie spending to the balance.** Where auto-reload or auto top-up is on, the balance is refilled and is not a stop. For Google Prepay, the data file gives the maximum prepaid credits ($5,000) but does not quote Google on what happens at zero; the page marks that bound as the model's reading. For OpenAI and Anthropic the data file says nothing about a zero balance, so no balance stop is counted. OpenAI's monthly reload limit is not counted either: the data file quotes "A recharge limit is not an API usage limit."
+- **An automatic tier increase is applied only when you switch that assumption on. It is off to begin with.** For Google the data file gives the conditions (Tier 2: $100 paid and 3 days since first payment; Tier 3: $1,000 paid and 30 days), so a new account cannot reach Tier 3 inside a 48-hour window. Switching the assumption on means "these conditions were already met before the window". The $250 Tier 1 figure holds only for an account that has not met those conditions, and for an account that has met them it is a floor, not a maximum: the data file records a reported case, per The Register, in which Google confirmed that usage driven by an attacker triggered an automatic raise of one developer's $250 tier (a related incident: [2026-04-gemini-12k-tier-upgrade](incidents/2026-04-gemini-12k-tier-upgrade.md)). Tier 3's cap is documented as a range, $20,000 to $100,000 a month; the top is used, and the page notes that the data file also writes the top with a plus sign. For Anthropic the data file says tiers rise over time but gives no thresholds, so a tier move is a labelled assumption too. For Fireworks AI and OpenAI the data file gives no tier amounts or rules, so nothing is applied and the page says so.
+- **The single setting that helps most** is found by trying each setting you can change, one option at a time, and comparing the 48-hour figure. An account's tier and the assumptions are not counted as settings you can change. If no available setting stops or caps spend, the page says so.
+
+### Setup choices
+
+A choice is offered only where the data file describes it: prepaid or postpaid billing, auto-reload on or off, a hard cap on or an alerts-only budget, and automatic increases. Where the data file describes nothing, the page says it is not documented and offers no choice.
+
+### Checked against a reported case
+
+An automated test ([tests/test_wake_up_call.py](tests/test_wake_up_call.py)) runs the model on the incident [2026-02-gemini-82k](incidents/2026-02-gemini-82k.md) using only that incident's record and the Google provider entry. The reported $82,314.44 over 48 hours is an average of about $1,714.88 an hour. At that rate:
+
+- **With no cap in place, Postpay and an alerts-only budget, nothing documented stops spend, and the 48-hour figure is $82,314.44.** This is the setup that matches the reported case. It does not show that this is what happened: the incident page records that a hard cap was either not in place or not enforced, and that the article does not say which.
+- **Prepay with auto-reload off cannot reach it.** The documented maximum of prepaid credits is $5,000.
+- **A Tier 1 cap of $250 with no automatic upgrade cannot reach it.** The figure is $250 plus an unknown overshoot, because the data file gives no delay figure for the tier cap. Adding the only lag figure the data file gives for Google, about 10 minutes, which is documented for the AI Studio project cap, gives $535.81. Lag does not explain the bill.
+- **A capped setup with automatic upgrades reaches it only with assumptions the sources do not state.** With no assumption switched on, no upgrade applies. Assuming Tier 2's conditions were already met gives $2,000 plus an unknown overshoot. Assuming Tier 3's conditions were already met gives $82,314.44 only if the account's Tier 3 cap was above that amount; at the bottom of the documented range, $20,000, spend would have stopped far below it. The article does not give the account's tier, its age or its cap. The test records this as a gap, not as an explanation.
+
+If a later change to the data means these results no longer follow from sourced inputs, the test fails and says why. Its constants are never adjusted to make it pass.
+
+### Limits of the model
+
+- The rate is constant, and one provider is modelled at a time. Real abuse comes in bursts.
+- The model covers the controls in the data file. A control the data file does not record is not counted, which makes the figures a worst case under what is documented, not a forecast.
+- Taxes, credits, discounts, refunds and waivers are left out.
+- Nothing here is financial advice.
+
 ## Limits of this work
 
 - We read documentation; real behavior can differ, and several incidents here involve limits that did not behave as customers expected. That is why the checklist asks you to use more than one layer of protection.

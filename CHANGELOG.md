@@ -16,6 +16,7 @@ First public release.
 - Licenses: CC BY 4.0 for data and documentation; MIT for code.
 - Project website generated from the data files by [scripts/build_site.py](scripts/build_site.py): provider facts, incident library, the checklist as an interactive page, this change log with an Atom feed, method and corrections.
 - Weekly doc watch, [scripts/doc_watch.py](scripts/doc_watch.py): checks every cited source page for changes and broken links and flags entries due for re-verification. Its records are in [data/watch/](data/watch/README.md).
+- [Wake-Up Call](site/templates/wake-up-call.html), a page on the website: pick a provider, your setup and a spend rate, and see the maximum possible charge after 1, 24 and 48 hours before the provider's documented controls stop spend, with a citation next to every figure. It is a model of documented controls, not a prediction of a real bill, and not financial advice. Its rules are in [scripts/nc_wakeup.py](scripts/nc_wakeup.py), its figures are read from [data/providers.yaml](data/providers.yaml) when the site is built, and its inputs are published on the site as JSON. [METHODOLOGY.md](METHODOLOGY.md#wake-up-call) explains the arithmetic and its limits.
 
 ### Known gaps
 - Several cells are marked **not documented** or **unverified** on purpose. They are listed per provider under `not_verified`.

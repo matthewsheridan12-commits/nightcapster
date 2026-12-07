@@ -1,7 +1,8 @@
 // Browser checks on the built site (_site/): an accessibility scan of every page in light
 // and dark mode at desktop and phone width, plus checks of the behavior the site promises:
-// it works with JavaScript off, the checklist remembers ticks in this browser only, and
-// no page talks to any other site.
+// it works with JavaScript off, the checklist remembers ticks in this browser only, the
+// Wake-Up Call calculator gives the figures the build worked out, and no page talks to any
+// other site.
 //
 // Usage: node tests/browser/check.mjs [--report FILE]
 import { createServer } from 'node:http';
@@ -17,7 +18,8 @@ const config = await readFile(join(ROOT, 'site', 'config.yaml'), 'utf8');
 const baseUrl = /^base_url:\s*"([^"]+)"/m.exec(config)[1];
 const PREFIX = new URL(baseUrl).pathname;            // the path the site is served under
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.svg': 'image/svg+xml', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8' };
+  '.svg': 'image/svg+xml', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8',
+  '.json': 'application/json; charset=utf-8' };
 
 // Serve _site/ under the same path GitHub Pages will use, so relative links are tested for real.
 const server = createServer(async (req, res) => {
@@ -48,6 +50,10 @@ const behavior = (name, ok, detail = '') => {
   if (!ok) fail('behavior', `${name} ${detail}`);
 };
 
+// What the build published for the Wake-Up Call page: its inputs, and worked examples.
+const wakeData = JSON.parse(await readFile(join(SITE, 'data', 'wake-up-call.json'), 'utf8'));
+const wakeExamples = JSON.parse(await readFile(join(SITE, 'data', 'wake-up-call-examples.json'), 'utf8')).examples;
+
 const browser = await chromium.launch();
 
 async function open(options = {}) {
@@ -58,6 +64,40 @@ async function open(options = {}) {
   page.on('pageerror', e => problems.push(`script error: ${e}`));
   page.on('request', r => { if (!r.url().startsWith(origin)) problems.push(`request to another site: ${r.url()}`); });
   return { context, page, problems };
+}
+
+// Move through a page with the keyboard from wherever focus is, until focus leaves the page.
+// Returns what was reached, in order. A focused element with no outline is a failure.
+async function walk(page, where, limit) {
+  const reached = [];
+  for (let i = 0; i < limit; i += 1) {
+    await page.keyboard.press('Tab');
+    const state = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (el === document.body) return null;
+      return { id: el.id, tag: el.tagName.toLowerCase(), type: el.type || '', name: el.name || '',
+        inForm: !!el.closest('#wake-form'), outline: getComputedStyle(el).outlineStyle };
+    });
+    if (state === null) break;
+    if (state.outline === 'none') { fail(where, `a focused element has no outline: ${state.tag}#${state.id}`); break; }
+    reached.push(state);
+  }
+  return reached;
+}
+
+// Scan the page as it stands now and record what axe finds.
+async function scan(page, where) {
+  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  report.scans += 1;
+  report.incomplete += results.incomplete.length;
+  for (const v of results.violations) {
+    report.violations += 1;
+    fail(where, `${v.id} (${v.impact}): ${v.help}; ${v.nodes.length} place(s), first: ${v.nodes[0].target.join(' ')}`);
+  }
+  for (const v of results.incomplete) {
+    // "Incomplete" means axe could not decide. Print them so a person can look.
+    console.log(`  needs a human look: ${where}: ${v.id}: ${v.nodes.length} place(s), first: ${v.nodes[0].target.join(' ')}`);
+  }
 }
 
 // 1. Accessibility scan: WCAG 2.0, 2.1 and 2.2 at levels A and AA, plus axe's best-practice rules.
@@ -75,19 +115,7 @@ for (const path of pages) {
       // Reflow: no sideways scrolling of the page, down to 320 px wide (WCAG 1.4.10).
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (overflow > 0) fail(where, `page scrolls sideways by ${overflow}px`);
-      if (view !== 'narrow') {
-        const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-        report.scans += 1;
-        report.incomplete += results.incomplete.length;
-        for (const v of results.violations) {
-          report.violations += 1;
-          fail(where, `${v.id} (${v.impact}): ${v.help}; ${v.nodes.length} place(s), first: ${v.nodes[0].target.join(' ')}`);
-        }
-        for (const v of results.incomplete) {
-          // "Incomplete" means axe could not decide. Print them so a person can look.
-          console.log(`  needs a human look: ${where}: ${v.id}: ${v.nodes.length} place(s), first: ${v.nodes[0].target.join(' ')}`);
-        }
-      }
+      if (view !== 'narrow') await scan(page, where);
       for (const p of problems) {
         // The address that does not exist answers 404 on purpose; that one message is expected.
         if (path === 'no-such-page/' && p.includes('status of 404')) continue;
@@ -114,6 +142,16 @@ for (const path of pages) {
   behavior('a note explains that ticks are not saved without JavaScript', await page.locator('noscript').count() === 1);
   await page.goto(home + 'providers/');
   behavior('all provider entries show without JavaScript', await page.locator('.provider:visible').count() === await page.locator('.provider').count());
+  await page.goto(home + 'wake-up-call/');
+  behavior('the Wake-Up Call calculator stays hidden without JavaScript', await page.locator('#wake').isHidden());
+  behavior('a note explains that the calculator needs JavaScript', await page.locator('noscript').count() === 1);
+  behavior('the Wake-Up Call table shows every provider without JavaScript',
+    await page.locator('.wake-table tbody tr:visible').count() === wakeData.providers.length,
+    `${await page.locator('.wake-table tbody tr:visible').count()} of ${wakeData.providers.length}`);
+  behavior('the Wake-Up Call table says unknown where the data gives no lag figure',
+    await page.locator('.wake-table tbody tr', { hasText: 'Unknown: the data gives no figure.' }).count() ===
+      wakeData.providers.filter(p => !Object.values(p.figures).some(f => f.group === 'lag')).length);
+  behavior('the model notice shows without JavaScript', (await page.locator('main').innerText()).includes(wakeData.notice));
   for (const p of problems) fail('no JavaScript', p);
   await context.close();
 }
@@ -193,22 +231,265 @@ for (const path of pages) {
   behavior('the skip link moves focus to the content', await page.evaluate(() => document.activeElement.id) === 'main');
   // Every link and control on the home page can be reached with Tab, and shows where it is.
   const count = await page.locator('main, footer').locator('a[href], button, input, select, summary').count();
-  let reached = 0;
-  for (let i = 0; i < count + 5; i += 1) {
-    await page.keyboard.press('Tab');
-    const state = await page.evaluate(() => {
-      const el = document.activeElement;
-      return el === document.body ? null : getComputedStyle(el).outlineStyle;
-    });
-    if (state === null) break;
-    if (state === 'none') { fail('home', 'a focused element has no outline'); break; }
-    reached += 1;
-  }
+  const reached = (await walk(page, 'home', count + 5)).length;
   behavior('every link after the skip link on the home page can be reached with Tab', reached === count, `${reached} of ${count}`);
   behavior('smooth scrolling is off when reduced motion is asked for',
     await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior) === 'auto');
   for (const p of problems) fail('keyboard', p);
   await context.close();
+}
+
+// 6. Wake-Up Call: the calculator gives the figures the build worked out from the data.
+{
+  const WAKE = home + 'wake-up-call/';
+  const money = value => (value === null ? '' : value.toFixed(2));
+  const cards = page => page.evaluate(() => [...document.querySelectorAll('#wake-figures > li')].map(li => ({ ...li.dataset })));
+  const provider = id => wakeData.providers.find(p => p.id === id);
+
+  // Put one setup into the page and read back what it shows.
+  const show = (page, example) => page.evaluate(ex => {
+    const fire = (el, type) => el.dispatchEvent(new Event(type, { bubbles: true }));
+    const pick = document.getElementById('wake-provider');
+    pick.value = ex.provider;
+    fire(pick, 'change');
+    for (const [setting, option] of Object.entries(ex.choices)) {
+      const box = document.getElementById(`wake-set-${setting}-${option}`);
+      box.checked = true;
+      fire(box, 'change');
+    }
+    for (const box of document.querySelectorAll('#wake-setup input[type=text]')) {
+      box.value = ex.amounts[box.id.slice('wake-amount-'.length)] ?? '';
+      fire(box, 'input');
+    }
+    const rate = document.getElementById('wake-rate');
+    rate.value = ex.rate;
+    fire(rate, 'input');
+    return {
+      cards: [...document.querySelectorAll('#wake-figures > li')].map(li => ({ ...li.dataset })),
+      // The figure as a visitor reads it: the amount, then any words that follow it.
+      shown: [...document.querySelectorAll('#wake-figures > li .wake-amount')].map(p => [...p.childNodes].map(n => n.textContent).join(' ')),
+      summary: document.getElementById('wake-summary').textContent,
+      best: { ...document.getElementById('wake-best').dataset },
+    };
+  }, example);
+
+  // 6a. Every worked example the build published gives the same answer in the browser.
+  {
+    const { context, page, problems } = await open();
+    await page.goto(WAKE);
+    let agree = 0;
+    let worded = 0;
+    const differ = [];
+    const misworded = [];
+    for (const ex of wakeExamples) {
+      const seen = await show(page, ex);
+      const want = ex.windows.map(w => [String(w.hours), w.state, money(w.amount), String(w.unknown_overshoot), money(w.at_most), w.binding ?? ''].join('|'));
+      const got = seen.cards.map(c => [c.hours, c.state, c.amount, c.unknown, c.atMost, c.binding].join('|'));
+      const wantBest = ex.best
+        ? [ex.best.setting, ex.best.option, money(ex.best.amount), money(ex.best.at_most), money(ex.best.saving)].join('|')
+        : '||||';
+      const gotBest = [seen.best.setting, seen.best.option, seen.best.amount, seen.best.atMost, seen.best.saving].join('|');
+      const same = want.join(';') === got.join(';') && wantBest === gotBest && ex.not_compared.join(',') === seen.best.notCompared;
+      // The words on the page: the rate as typed, and each figure as the build words it.
+      const wantShown = ex.windows.map(w => (w.state === 'needs_amount' ? 'Not worked out yet' : w.shown)).join(';');
+      if (seen.summary === ex.summary && seen.shown.join(';') === wantShown && seen.summary.includes(` at ${ex.rate_shown} an hour, `)) worded += 1;
+      else if (misworded.length < 3) misworded.push(`${ex.provider} (${ex.label}, rate ${ex.rate}): build "${ex.summary}" [${wantShown}]; browser "${seen.summary}" [${seen.shown.join(';')}]`);
+      if (same) agree += 1;
+      else if (differ.length < 3) differ.push(`${ex.provider} (${ex.label}, rate ${ex.rate}): build ${want.join(';')} best ${wantBest}; browser ${got.join(';')} best ${gotBest}`);
+    }
+    behavior('the calculator agrees with every worked example the build published',
+      wakeExamples.length > 0 && agree === wakeExamples.length, `${agree} of ${wakeExamples.length}. ${differ.join(' // ')}`);
+    behavior('the page words the rate and every figure as the build does, for every worked example',
+      worded === wakeExamples.length, `${worded} of ${wakeExamples.length}. ${misworded.join(' // ')}`);
+    behavior('the worked examples cover every provider', new Set(wakeExamples.map(e => e.provider)).size === wakeData.providers.length);
+
+    // A rate is shown as it was typed, and a figure under one cent is never shown as zero.
+    const quiet = wakeData.providers.find(p => p.model.stops.length && wakeExamples.some(e => e.provider === p.id && e.windows.every(w => w.state === 'no_stop')));
+    const open0 = wakeExamples.find(e => e.provider === quiet.id && e.windows.every(w => w.state === 'no_stop'));
+    for (const [typed, shown] of [['0.004', 'US$0.004'], ['1.005', 'US$1.005'], ['1,714.884167', 'US$1,714.884167']]) {
+      const seen = await show(page, { ...open0, rate: typed });
+      behavior(`a rate typed as ${typed} is shown as ${shown} an hour`, seen.summary.startsWith(`${quiet.short_name} at ${shown} an hour, `), seen.summary);
+    }
+    const tiny = await show(page, { ...open0, rate: '0.004' });
+    behavior('a figure under one cent is shown as less than one cent, not as zero',
+      tiny.shown[0] === 'less than US$0.01' && tiny.summary.includes('less than US$0.01 after 1 hour') && !/US\$0( |$)/.test(tiny.shown.join(' ')) &&
+      !tiny.summary.includes('US$0 '), `${tiny.shown.join(';')} | ${tiny.summary}`);
+    behavior('the calculator stores nothing in this browser',
+      await page.evaluate(() => window.localStorage.length + window.sessionStorage.length) === 0);
+    behavior('the calculator sets no cookies', (await context.cookies()).length === 0 && await page.evaluate(() => document.cookie) === '');
+    for (const p of problems) fail('wake-up-call examples', p);
+    await context.close();
+  }
+
+  // 6b. The reported Gemini case, with only what the data records.
+  {
+    const { context, page, problems } = await open();
+    await page.goto(WAKE);
+    const incident = wakeData.incidents.find(i => i.id === '2026-02-gemini-82k');
+    const google = provider('google');
+    await page.locator('#wake-provider').selectOption('google');
+    await page.locator(`button.start[data-incident="${incident.id}"]`).click();
+    behavior('an incident button fills in the rate the incident implies', await page.locator('#wake-rate').inputValue() === incident.rate_text);
+    await page.locator('label[for="wake-set-tier-none"]').click();
+    let shown = await cards(page);
+    behavior('Gemini case: no cap, alerts only, at the reported rate gives the reported amount after 48 hours',
+      shown.length === 3 && shown[2].hours === '48' && shown[2].state === 'no_stop' && shown[2].amount === money(incident.amount_usd),
+      `${shown[2]?.amount} against ${money(incident.amount_usd)}`);
+    behavior('Gemini case: the rate is cited to the incident and its source',
+      await page.locator('#wake-figures > li').nth(2).locator('.cites code', { hasText: incident.id }).count() === 1 &&
+      await page.locator('#wake-figures > li').nth(2).locator(`.cites a[href="${incident.sources[0].url}"]`).count() === 1);
+    await page.locator('label[for="wake-set-billing-prepay"]').click();
+    shown = await cards(page);
+    behavior('Gemini case: prepaid credits cannot reach the reported amount',
+      Number(shown[2].amount) <= google.figures.prepaid_max.value && Number(shown[2].amount) < incident.amount_usd, shown[2].amount);
+    await page.locator('label[for="wake-set-billing-postpay"]').click();
+    await page.locator('label[for="wake-set-tier-t1"]').click();
+    shown = await cards(page);
+    behavior('Gemini case: the first tier cap with no automatic increase cannot reach the reported amount',
+      shown[2].amount === money(google.figures.tier1_cap.value) && shown[2].binding === 'tier1', `${shown[2].amount} ${shown[2].binding}`);
+    behavior('an overshoot the data gives no figure for is called unknown, not zero',
+      shown[2].unknown === 'true' && await page.locator('#wake-figures > li').nth(2).locator('.wake-plus').innerText() === 'plus an unknown overshoot');
+    // Where the first tier figure can be too low: the note, in the data's words, and the incident it links.
+    const floor = page.locator('#wake-notes-list li', { hasText: 'Automatic upgrades are documented' });
+    const floorText = await floor.innerText();
+    behavior('Google, first tier: the note says when the figure is a floor, in the data\'s words',
+      await floor.count() === 1 && floorText.includes(`The ${google.figures.tier1_cap.display} Tier 1 figure holds only for an account that has not met`) &&
+      floorText.includes('it is a floor, not a maximum') &&
+      floorText.includes('Google confirmed that usage driven by an attacker triggered an automatic raise'), floorText);
+    const related = floor.locator('a');
+    const target = await related.getAttribute('href');
+    const answer = await page.request.get(new URL(target, page.url()).href);
+    behavior('the note links an incident page that exists',
+      await related.count() === 1 && wakeData.incidents.some(i => target.endsWith(`incidents/${i.id}/`)) && answer.status() === 200, `${target} ${answer.status()}`);
+    await page.locator('label[for="wake-set-tier-t2"]').click();
+    behavior('on the second tier the note about upgrades stays, without the first-tier sentence',
+      await page.locator('#wake-notes-list li', { hasText: 'Automatic upgrades are documented' }).count() === 1 &&
+      await page.locator('#wake-notes-list li', { hasText: 'Tier 1 figure' }).count() === 0);
+    await page.locator('label[for="wake-set-tier-t1"]').click();
+    let best = await page.locator('#wake-best-text').innerText();
+    behavior('a change is not compared while the amount it needs is missing, and the page says so',
+      (await page.locator('#wake-best').getAttribute('data-setting')) === '' && best.includes('48-hour') && best.includes('Not compared, because an amount is missing'), best);
+    await page.locator('#wake-amount-project_cap_amount').fill(String(google.figures.tier1_cap.value));
+    best = await page.locator('#wake-best-text').innerText();
+    behavior('the page names the single change that helps the 48-hour figure most, and by how much',
+      (await page.locator('#wake-best').getAttribute('data-setting')) === 'project_cap' && best.includes('48-hour') && best.includes('known limit on the overshoot'), best);
+    const none = wakeData.providers.find(p => p.model.settings.length === 0);
+    await page.locator('#wake-provider').selectOption(none.id);
+    for (const a of none.model.amounts) await page.locator(`#wake-amount-${a.id}`).fill(String(google.figures.tier1_cap.value));
+    best = await page.locator('#wake-best-text').innerText();
+    behavior('where the data covers no setting that can be changed, the page says none',
+      (await page.locator('#wake-best').getAttribute('data-setting')) === '' && best.startsWith('The data covers no setting you can change'), best);
+    for (const p of problems) fail('wake-up-call Gemini case', p);
+    await context.close();
+  }
+
+  // 6c. Labels, the live region, citations and mistakes in what is typed.
+  {
+    const { context, page, problems } = await open();
+    await page.goto(WAKE);
+    behavior('the calculator shows when JavaScript is on', await page.locator('#wake').isVisible());
+    behavior('the answer is announced in a live region', await page.locator('#wake-summary[role="status"]').count() === 1);
+    behavior('the page asks for a rate before it shows any figure',
+      (await page.locator('#wake-summary').innerText()).includes('Type a spend rate') && await page.locator('#wake-figures').isHidden());
+    let unlabelled = [];
+    for (const p of wakeData.providers) {
+      await page.locator('#wake-provider').selectOption(p.id);
+      unlabelled = unlabelled.concat(await page.evaluate(() => {
+        const missing = [];
+        for (const box of document.querySelectorAll('#wake-form input, #wake-form select')) {
+          if (!box.labels.length || !box.labels[0].textContent.trim()) missing.push(box.id);
+        }
+        for (const group of document.querySelectorAll('#wake-form fieldset')) {
+          if (!group.querySelector('legend') || !group.querySelector('legend').textContent.trim()) missing.push(group.id);
+        }
+        return missing;
+      }));
+    }
+    behavior('every control in the calculator has a label, for every provider', unlabelled.length === 0, unlabelled.join(','));
+
+    await page.locator('#wake-provider').selectOption('groq');
+    const before = await page.locator('#wake-summary').innerText();
+    await page.locator('#wake-rate').fill('250');
+    const after = await page.locator('#wake-summary').innerText();
+    behavior('the live region changes when the figures change', after !== before && after.includes('after 48 hours'), after);
+    const cited = await page.evaluate(() => [...document.querySelectorAll('#wake-figures > li')].map(li =>
+      !!li.querySelector('.cites code') && !!li.querySelector('.cites time[datetime]') && !!li.querySelector('.cites a[href^="https://"]')));
+    behavior('every figure names its data field, its source and the date it was read', cited.length === 3 && cited.every(Boolean), cited.join(','));
+    const typed = await page.locator('#wake-figures > li').first().locator('.cites li').first().innerText();
+    behavior('a typed rate is labelled as an assumption', typed.includes('typed by you') && typed.includes('assumption'), typed);
+    behavior('the model notice sits with the figures', (await page.locator('#wake-results').innerText()).includes(wakeData.notice));
+
+    await page.locator('#wake-rate').fill('lots');
+    behavior('a rate that is not a number is explained in words',
+      await page.locator('#wake-rate-error').isVisible() && await page.locator('#wake-rate').getAttribute('aria-invalid') === 'true' &&
+      (await page.locator('#wake-rate').getAttribute('aria-describedby')).includes('wake-rate-error') &&
+      await page.locator('#wake-figures').isHidden());
+    await scan(page, 'wake-up-call/ [a mistake in the rate]');
+    await page.locator('#wake-rate').fill('250');
+    behavior('fixing the rate clears the message',
+      await page.locator('#wake-rate-error').isHidden() && await page.locator('#wake-rate').getAttribute('aria-invalid') === null);
+    for (const p of problems) fail('wake-up-call form', p);
+    await context.close();
+  }
+
+  // 6d. The whole calculator works from the keyboard.
+  {
+    const { context, page, problems } = await open();
+    await page.goto(WAKE);
+    await page.locator('#wake-provider').selectOption('google');
+    await page.locator('.skip').focus();
+    await page.keyboard.press('Enter');
+    const expected = await page.evaluate(() => {
+      const visible = el => !el.closest('[hidden]');
+      const form = document.getElementById('wake-form');
+      return [...form.querySelectorAll('select, input[type=text], button')].filter(visible).length +
+        [...form.querySelectorAll('fieldset')].filter(visible).length;      // one stop for each group of choices
+    });
+    const reached = (await walk(page, 'wake-up-call/', 200)).filter(r => r.inForm && r.tag !== 'a');
+    const groups = new Set(reached.filter(r => r.type === 'radio').map(r => r.name));
+    const stops = reached.filter(r => r.type !== 'radio').length + groups.size;
+    behavior('every control in the calculator can be reached with the keyboard and shows where it is',
+      stops === expected && reached.some(r => r.id === 'wake-rate') && reached.some(r => r.type === 'submit'), `${stops} of ${expected}`);
+
+    await page.locator('#wake-set-budget-alerts').focus();
+    await page.keyboard.press('ArrowDown');
+    behavior('arrow keys move between choices', await page.locator('#wake-set-budget-cap').isChecked());
+    await page.locator('#wake-set-billing-postpay').focus();
+    behavior('a choice that depends on another stays hidden until it applies', await page.locator('#wake-set-auto_reload').isHidden());
+    await page.keyboard.press('ArrowDown');
+    behavior('choosing with the keyboard shows the choices that now apply',
+      await page.locator('#wake-set-billing-prepay').isChecked() && await page.locator('#wake-set-auto_reload').isVisible());
+    await page.locator('#wake-rate').focus();
+    await page.keyboard.type('1000');
+    await page.keyboard.press('Enter');
+    behavior('Enter shows the figures and moves to the answer',
+      await page.evaluate(() => document.activeElement.id) === 'wake-results-title' && await page.locator('#wake-figures > li').count() === 3);
+    await page.locator('button.start').first().focus();
+    await page.keyboard.press('Space');
+    behavior('an incident button works from the keyboard',
+      await page.locator('#wake-rate').inputValue() === await page.locator('button.start').first().getAttribute('data-rate'));
+    for (const p of problems) fail('wake-up-call keyboard', p);
+    await context.close();
+  }
+
+  // 6e. Accessibility scan and reflow with an answer on the page, since the first scan saw it empty.
+  for (const colorScheme of ['light', 'dark']) {
+    for (const [view, viewport] of Object.entries(VIEWS)) {
+      const where = `wake-up-call/ with figures [${colorScheme}, ${view}]`;
+      const { context, page, problems } = await open({ viewport, colorScheme });
+      await page.goto(WAKE);
+      const example = wakeExamples.find(e => e.provider === 'google' && e.windows.some(w => w.unknown_overshoot));
+      if (!example) fail(where, 'no worked example for Google with an unknown overshoot');
+      else await show(page, example);
+      await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
+      if (await page.locator('#wake-figures > li').count() !== 3) fail(where, 'the figures are not showing');
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      if (overflow > 0) fail(where, `page scrolls sideways by ${overflow}px`);
+      if (view !== 'narrow') await scan(page, where);
+      for (const p of problems) fail(where, p);
+      await context.close();
+    }
+  }
 }
 
 await browser.close();

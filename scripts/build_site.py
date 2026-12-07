@@ -2,7 +2,8 @@
 """Build the NightCapster site from the repository's data files.
 
 Every page is generated from data/providers.yaml, incidents/incidents.yaml, the incident
-files, the Markdown documents and data/watch/. Nothing on the site is typed twice: change
+files, the Markdown documents and data/watch/. The Wake-Up Call page also uses the model in
+scripts/nc_wakeup.py, whose figures are read out of data/providers.yaml when the site is built. Nothing on the site is typed twice: change
 a data file, run this script, and the site changes with it.
 
 Reads local files only. Takes no API keys and makes no network calls.
@@ -17,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 import pathlib
 import re
 import shutil
@@ -32,11 +34,13 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import build_providers_md as table  # noqa: E402
 import nc_data as data  # noqa: E402
 import nc_markdown as mdx  # noqa: E402
+import nc_wakeup as wakeup  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 NAV = [
     ("checklist/", "Checklist"),
+    ("wake-up-call/", "Wake-Up Call"),
     ("providers/", "Provider facts"),
     ("incidents/", "Incidents"),
     ("changes/", "What changed"),
@@ -102,6 +106,7 @@ class Site:
             "CORRECTIONS.md": "corrections/",
             "CHANGELOG.md": "changes/",
             "data/providers.md": "providers/",
+            "site/templates/wake-up-call.html": "wake-up-call/",
             "incidents/": "incidents/",
             "incidents/README.md": "incidents/",
         }
@@ -248,6 +253,7 @@ class Site:
         self.build_home(providers, incidents, checklist)
         self.build_providers(providers)
         self.build_incidents(incidents)
+        self.build_wake_up_call(providers, incidents)
         changes = self.build_changes(providers, incidents)
         self.build_documents()
         self.build_extras(changes)
@@ -378,6 +384,44 @@ class Site:
                 inc=inc, sections=sections,
                 closing=self.md(page.closing, source, inc["path"]).html if page.closing else "",
             )
+
+    def build_wake_up_call(self, providers: list[dict], incidents: list[dict]) -> None:
+        """The Wake-Up Call page, and the calculator's inputs as files anyone can download.
+
+        The page does its arithmetic in the browser from assets/js/wake-up-call-data.js, which
+        holds exactly what data/wake-up-call.json holds. The page never requests the JSON.
+        """
+        export = wakeup.build_export(self.providers, self.incidents)
+        examples = wakeup.build_examples(export)
+        self.write("data/wake-up-call.json", json.dumps(export, ensure_ascii=False, indent=1) + "\n")
+        self.write("data/wake-up-call-examples.json", json.dumps(examples, ensure_ascii=False, indent=1) + "\n")
+        self.write("assets/js/wake-up-call-data.js",
+                   "// Built by scripts/build_site.py from data/providers.yaml and incidents/incidents.yaml.\n"
+                   "// The same content as data/wake-up-call.json. Do not edit by hand.\n"
+                   "window.NIGHTCAPSTER_WAKE_UP_CALL = "
+                   + json.dumps(export, ensure_ascii=True, separators=(",", ":")) + ";\n")
+        paths = {i["id"]: i for i in incidents}
+        starts = [{
+            "id": i["id"], "amount": i["amount"], "provider": i["provider"], "rate_text": i["rate_text"],
+            "rate": wakeup.format_rate(i["rate_text"]),
+            "window": wakeup.format_quantity(i["window"]["hours"], "hours"), "phrase": i["window"]["phrase"],
+            "path": paths[i["id"]]["path"], "title": paths[i["id"]]["title"], "sources": paths[i["id"]]["sources"],
+        } for i in export["incidents"] if i["rate_text"]]
+        windows = [wakeup.format_quantity(h, "hours") for h in export["windows_hours"]]
+        window_text = ", ".join(windows[:-1]) + " and " + windows[-1]
+        anchors = {p["id"]: p["anchor"] for p in providers}
+        self.page(
+            "wake-up-call.html", "wake-up-call/",
+            title="Wake-Up Call",
+            description=f"See the bill you could wake up to: the most an AI provider could charge after {window_text} "
+                        "at a runaway spend rate, before its documented controls stop spend. A model, not a prediction.",
+            notice=wakeup.NOTICE, window_text=window_text,
+            compare_hours=export["compare_at_hours"],
+            choices=[(p["id"], p["short_name"]) for p in export["providers"]],
+            rows=[{**row, "anchor": anchors[row["id"]]} for row in wakeup.table_rows(export)],
+            labels={"cap": table.CAP, "reload": table.RELOAD, "increase": table.AUTO},
+            starts=starts,
+        )
 
     def build_changes(self, providers: list[dict], incidents: list[dict]) -> list[dict]:
         names = {f"provider:{p['id']}": (p["name"], f"providers/#{p['anchor']}") for p in providers}

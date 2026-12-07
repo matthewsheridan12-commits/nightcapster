@@ -43,6 +43,7 @@ The common thread is not that one company is careless. Several different things 
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to add an incident or fix a fact, and what evidence we need. |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each release. |
 | [site/](site/) and [scripts/build_site.py](scripts/build_site.py) | The project website. Every page is generated from the files above, so the site never says something the data files do not. |
+| [scripts/nc_wakeup.py](scripts/nc_wakeup.py) and [site/static/js/wake-up-call.js](site/static/js/wake-up-call.js) | Wake-Up Call, a calculator page on the website: the maximum possible charge after 1, 24 and 48 hours at a spend rate you choose, before a provider's documented controls stop spend. Its figures are read from the data file, never typed in. A model, not a prediction, and not financial advice. |
 | [scripts/doc_watch.py](scripts/doc_watch.py) and [data/watch/](data/watch/) | A weekly check that the cited source pages have not changed or disappeared. It opens an issue for a person to look; it never edits the facts. |
 
 ## How to use the checklist (no technical skills needed)
@@ -81,7 +82,9 @@ The address of the site is one value, `base_url`, in [site/config.yaml](site/con
 
 Once a week, [the doc watch](data/watch/README.md) reads every source page cited in the data files and compares it with what it recorded before. If a page changed, a link broke, or an entry was last verified more than 90 days ago, it opens an issue so that a person can re-check the entry. It uses no API key and no paid service, and it never changes a fact itself.
 
-The site sets no cookies, loads nothing from other sites and sends nothing anywhere. The checklist page remembers your ticks in your own browser only.
+The site also has a page called [Wake-Up Call](site/templates/wake-up-call.html): see the bill you could wake up to. You pick a provider, your setup and a spend rate, and it shows the maximum possible charge after 1 hour, 24 hours and 48 hours before anything in the provider's documented controls stops spend, and which single setting shrinks the 48-hour figure the most. Every figure has a citation, and where the data gives no figure the page says unknown. It is a model of documented controls, not a prediction of a real bill, and not financial advice; [METHODOLOGY.md](METHODOLOGY.md#wake-up-call) explains how it works. The build also writes the calculator's inputs to `data/wake-up-call.json` on the site, free to download and reuse.
+
+The site sets no cookies, loads nothing from other sites and sends nothing anywhere. The checklist page remembers your ticks in your own browser only. Wake-Up Call works everything out in your browser and saves nothing.
 
 ## Correct us
 
