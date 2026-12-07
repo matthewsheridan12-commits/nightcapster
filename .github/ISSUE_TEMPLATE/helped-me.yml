@@ -1,0 +1,50 @@
+name: Did this help you or your business?
+description: Tell me if NightCapster helped you set or check a spending limit, or avoid a surprise bill.
+title: "Helped me: [short summary]"
+labels: ["helped-me"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time to tell me.
+
+        **Everything you post here is public.** Do not include account numbers, API keys, passwords, card numbers, invoices or any other private details.
+
+        If you work for a provider and something on the site is wrong, please use the [Correction form](https://github.com/matthewsheridan12-commits/nightcapster/issues/new?template=correction.md) instead.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What were you checking or worried about, and how did NightCapster help? A few sentences is plenty.
+    validations:
+      required: true
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Which provider (optional)
+      description: The provider this was about, if any.
+      options:
+        - OpenAI API
+        - Anthropic API
+        - Google Gemini API
+        - xAI API
+        - Perplexity API
+        - OpenRouter
+        - Azure OpenAI / Microsoft Foundry
+        - AWS Bedrock
+        - Mistral AI
+        - Groq
+        - DeepSeek API
+        - Together AI
+        - Fireworks AI
+        - Replicate
+        - Other / more than one / not sure
+    validations:
+      required: false
+  - type: checkboxes
+    id: public
+    attributes:
+      label: Public post
+      options:
+        - label: I understand that this post is public, and that NightCapster may quote it on the site only after asking me first.
+          required: true

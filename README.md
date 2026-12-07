@@ -103,9 +103,13 @@ This project is independent. It is not affiliated with, endorsed by, or sponsore
 OpenRouter, Microsoft, Amazon, Mistral, Groq, DeepSeek, Together AI, Fireworks AI, Replicate, or any other company named here.
 Company and product names are used only to identify them. Logos are not used.
 
+NightCapster is a personal project by Matthew James Sheridan. He is also a co-founder of AI Guidant, a small business that builds apps on several of the providers listed here; working out their spending limits for his own apps is what started this guide. NightCapster recommends no products, including his own. NightCapster itself takes no money from any provider. If AI Guidant receives credits or support from a provider listed here, it is noted on that provider's entry.
+
 This is **not legal, financial, security or professional advice**. Provider settings and prices change often; always check the
 provider's current page and your own account. The information is provided as is, with no warranty. Spending limits can fail or lag, as the
 incident files show, so use more than one layer of protection.
+
+Did this help you or your business? [Please let me know](https://github.com/matthewsheridan12-commits/nightcapster/issues/new?template=helped-me.yml).
 
 ## Code of conduct
 

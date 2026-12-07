@@ -4,6 +4,7 @@ These tests read the built pages and compare them with the data files. They also
 the data in a scratch copy and check that the site changes with it, which is what shows
 that nothing on a page is typed by hand.
 """
+import html as html_lib
 import json
 import pathlib
 import re
@@ -247,6 +248,81 @@ def test_method_and_corrections_are_rendered(site):
     html = (site / "corrections/index.html").read_text(encoding="utf-8")
     for form in sorted((ROOT / ".github/ISSUE_TEMPLATE").glob("*.md")):
         assert f"/issues/new?template={form.name}" in html
+
+
+# -- the About disclosure and the "helped me" form ----------------------------
+
+DISCLOSURE = (
+    "NightCapster is a personal project by Matthew James Sheridan. He is also a co-founder of AI Guidant, "
+    "a small business that builds apps on several of the providers listed here; working out their spending "
+    "limits for his own apps is what started this guide. NightCapster recommends no products, including his "
+    "own. NightCapster itself takes no money from any provider. If AI Guidant receives credits or support "
+    "from a provider listed here, it is noted on that provider's entry."
+)
+HELPED_ME_URL = "https://github.com/matthewsheridan12-commits/nightcapster/issues/new?template=helped-me.yml"
+INVITATION = "Did this help you or your business? Please let me know."
+HELPED_ME_LINK = re.compile(rf'<a href="{re.escape(HELPED_ME_URL)}">\s*Please let me know\s*</a>')
+
+
+def page_text_of(fragment: str) -> str:
+    """The visible text of a piece of a page."""
+    return " ".join(html_lib.unescape(re.sub(r"<[^>]+>", " ", fragment)).split())
+
+
+def about_section(html: str) -> str:
+    m = re.search(r'<h2 id="about">.*?</div>', html, re.S)
+    assert m, "no #about section on the home page"
+    return m.group(0)
+
+
+def test_about_section_has_the_disclosure_word_for_word(site):
+    about = about_section((site / "index.html").read_text(encoding="utf-8"))
+    text = squash(page_text_of(about))
+    assert squash(DISCLOSURE) in text
+    assert "AIGuidant" not in text.replace(squash(DISCLOSURE), ""), "AI Guidant is named outside the disclosure"
+
+
+def test_about_section_invites_a_helped_me_report(site):
+    about = about_section((site / "index.html").read_text(encoding="utf-8"))
+    assert squash(INVITATION) in squash(page_text_of(about))
+    assert HELPED_ME_LINK.search(about)
+
+
+def test_every_footer_invites_a_helped_me_report(site):
+    for path in sorted(site.rglob("*.html")):
+        html = path.read_text(encoding="utf-8")
+        footer = re.search(r'<footer class="site-footer">.*?</footer>', html, re.S)
+        assert footer, path.relative_to(site)
+        assert squash(INVITATION) in squash(page_text_of(footer.group(0))), path.relative_to(site)
+        assert HELPED_ME_LINK.search(footer.group(0)), path.relative_to(site)
+        assert "AI Guidant" not in footer.group(0), "the full disclosure belongs in #about, not the footer"
+
+
+def test_helped_me_form_is_a_valid_issue_form():
+    form = yaml.safe_load((ROOT / ".github/ISSUE_TEMPLATE/helped-me.yml").read_text(encoding="utf-8"))
+    assert form["name"] == "Did this help you or your business?"
+    assert form["description"]
+    fields = {f.get("id"): f for f in form["body"]}
+    intro = form["body"][0]
+    assert intro["type"] == "markdown"
+    for words in ("public", "account numbers", "keys", "passwords", "card numbers", "Correction form"):
+        assert words in intro["attributes"]["value"], words
+    assert fields["what-happened"]["type"] == "textarea"
+    assert fields["what-happened"]["validations"]["required"] is True
+    provider = fields["provider"]
+    assert provider["validations"]["required"] is False
+    short_names = [p["name"].split(" (")[0] for p in PROVIDERS["providers"]]
+    assert provider["attributes"]["options"] == short_names + ["Other / more than one / not sure"]
+    boxes = fields["public"]["attributes"]["options"]
+    assert any(b.get("required") is True and "public" in b["label"] and "only after asking me" in b["label"]
+               for b in boxes)
+
+
+def test_helped_me_form_is_not_in_the_corrections_list(site):
+    """The corrections page lists the Markdown forms only; the footer link to this form is not that list."""
+    html = (site / "corrections/index.html").read_text(encoding="utf-8")
+    main = re.search(r"<main\b.*?</main>", html, re.S).group(0)
+    assert "helped-me.yml" not in main
 
 
 # -- change the data, and the site changes -----------------------------------
