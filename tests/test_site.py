@@ -163,7 +163,8 @@ def test_scripts_send_nothing_and_set_no_cookies(site):
 
 
 def test_no_email_addresses_anywhere(site):
-    for path in sorted(p for p in site.rglob("*") if p.is_file()):
+    # The PNG and ICO images are binary; every text file is checked.
+    for path in sorted(p for p in site.rglob("*") if p.is_file() and p.suffix not in (".png", ".ico")):
         text = path.read_text(encoding="utf-8")
         assert "mailto:" not in text, path.relative_to(site)
         assert not re.search(r"[\w.+-]+@[\w-]+\.[\w.-]+", text), f"{path.relative_to(site)} has an email address"

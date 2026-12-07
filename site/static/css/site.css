@@ -99,7 +99,8 @@ strong { font-weight: 650; }
 .site-header .bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 2rem; padding-block: 0.85rem; }
 .site-header a { color: var(--night-ink); text-decoration: none; }
 .site-header :focus-visible { outline-color: var(--night-link); }
-.brand { font-family: var(--serif); font-weight: 700; font-size: 1.3rem; letter-spacing: 0.01em; padding-block: 0.3rem; }
+.brand { display: inline-flex; align-items: center; gap: 0.6rem; font-family: var(--serif); font-weight: 700; font-size: 1.3rem; letter-spacing: 0.01em; padding-block: 0.3rem; }
+.brand img { display: block; height: 2rem; width: auto; }
 .site-header nav ul { display: flex; flex-wrap: wrap; gap: 0 1.25rem; list-style: none; margin: 0; padding: 0; }
 .site-header nav li { margin: 0; }
 .site-header nav a { display: inline-block; padding: 0.35rem 0; font-size: 0.98rem; border-bottom: 2px solid transparent; color: var(--night-muted); }

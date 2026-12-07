@@ -11,19 +11,31 @@
 <link rel="canonical" href="{{ canonical }}">
 <link rel="stylesheet" href="{{ url('assets/css/site.css') }}">
 <link rel="icon" href="{{ url('assets/favicon.svg') }}" type="image/svg+xml">
+<link rel="icon" href="{{ url('assets/favicon-32x32.png') }}" type="image/png" sizes="32x32">
+<link rel="icon" href="{{ url('assets/favicon-16x16.png') }}" type="image/png" sizes="16x16">
+<link rel="icon" href="{{ url('assets/favicon.ico') }}" sizes="48x48">
+<link rel="apple-touch-icon" href="{{ url('assets/apple-touch-icon.png') }}">
 <link rel="alternate" type="application/atom+xml" title="{{ cfg.site_name }}: what changed" href="{{ url('feed.xml') }}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{{ cfg.site_name }}">
 <meta property="og:title" content="{{ title }}">
 <meta property="og:description" content="{{ description }}">
 <meta property="og:url" content="{{ canonical }}">
+<meta property="og:image" content="{{ cfg.base_url }}assets/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="NightCapster: a cream letter C wearing a nightcap, on dark navy, beside the name and the question: do AI spending caps actually stop the bill?">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ title }}">
+<meta name="twitter:description" content="{{ description }}">
+<meta name="twitter:image" content="{{ cfg.base_url }}assets/social-preview.png">
 {% block head %}{% endblock %}
 </head>
 <body{% block body_attrs %}{% endblock %}>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap bar">
-    <a class="brand" href="{{ url('') }}"{% if not page_path %} aria-current="page"{% endif %}>{{ cfg.site_name }}</a>
+    <a class="brand" href="{{ url('') }}"{% if not page_path %} aria-current="page"{% endif %}><img src="{{ url('assets/logo-mark.svg') }}" alt="" width="26" height="32">{{ cfg.site_name }}</a>
     <nav aria-label="Main">
       <ul>
         {% for path, label in nav %}

@@ -8,7 +8,8 @@
   "scripts": {
     "html": "html-validate \"_site/**/*.html\"",
     "browser": "node tests/browser/check.mjs",
-    "test": "npm run html && npm run browser"
+    "test": "npm run html && npm run browser",
+    "icons": "node scripts/make_icons.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
