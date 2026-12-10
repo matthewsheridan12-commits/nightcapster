@@ -1,10 +1,12 @@
 # Site settings. The build reads this file; nothing else needs editing to move the site.
 #
 # base_url is the one value that says where the site lives. It must end with "/".
-# It defaults to the project's github.io address. To use a custom domain, change it to
-# that address (for example "https://example.org/"); the build then writes a CNAME file
-# into the published site for that host. Do not add a CNAME file by hand.
-base_url: "https://matthewsheridan12-commits.github.io/nightcapster/"
+# The site lives at its own domain, https://nightcapster.org/. To move it, change this
+# one value. When it is not a github.io address, the build writes a CNAME file into the
+# built site for that host. Do not add a CNAME file by hand. (GitHub Pages publishes this
+# site with a GitHub Actions workflow, which ignores a CNAME file; the custom domain is
+# set in the repository's Pages settings.)
+base_url: "https://nightcapster.org/"
 
 # Where the repository lives. Used for "edit on GitHub", issue-form and file links.
 repo_url: "https://github.com/matthewsheridan12-commits/nightcapster"

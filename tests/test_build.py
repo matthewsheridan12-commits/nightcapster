@@ -393,13 +393,21 @@ def test_no_watch_run_is_said_plainly(site):
 
 
 def test_custom_domain_comes_from_one_value(repo, tmp_path):
-    out = tmp_path / "default"
-    assert build(repo, out) == 0
-    assert not (out / "CNAME").exists()
-    assert not (ROOT / "CNAME").exists(), "no CNAME file yet"
+    assert not (ROOT / "CNAME").exists(), "no CNAME file in the repository"
     config = repo / "site/config.yaml"
     text = config.read_text(encoding="utf-8")
-    old = re.search(r'^base_url: "(.+)"$', text, re.M).group(1)
+    current = re.search(r'^base_url: "(.+)"$', text, re.M).group(1)
+    # On a github.io address no CNAME is written.
+    config.write_text(text.replace(f'base_url: "{current}"', 'base_url: "https://example.github.io/project/"'), encoding="utf-8")
+    out = tmp_path / "github-io"
+    assert build(repo, out) == 0
+    assert not (out / "CNAME").exists()
+    # The configured address is the custom domain, so its CNAME is written.
+    config.write_text(text, encoding="utf-8")
+    out = tmp_path / "configured"
+    assert build(repo, out) == 0
+    assert (out / "CNAME").read_text(encoding="utf-8") == "nightcapster.org\n"
+    old = current
     config.write_text(text.replace(f'base_url: "{old}"', 'base_url: "https://billing.example.org/"'), encoding="utf-8")
     out = tmp_path / "custom"
     assert build(repo, out) == 0
