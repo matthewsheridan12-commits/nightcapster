@@ -16,7 +16,7 @@ Please include:
 - what you say is correct;
 - a **link to your evidence**: ideally the provider's own documentation page, or a dated announcement. If the evidence is not public (for example a private contract term), tell us what it is and we will decide whether we can cite it. We can only publish what we can source.
 
-Please do **not** send API keys, passwords, card numbers or account details.
+Please do **not** send API keys, passwords, card numbers or account details. A security vulnerability is not a correction: report it privately as described in [SECURITY.md](SECURITY.md), not as a public issue.
 
 ## What we promise
 

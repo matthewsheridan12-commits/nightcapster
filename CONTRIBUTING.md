@@ -4,6 +4,8 @@ Thank you for helping. Everything here must be sourced and dated, so most contri
 
 Please read the [Code of Conduct](CODE_OF_CONDUCT.md) first. Never include API keys, passwords, card numbers, or account identifiers in an issue, pull request, or screenshot.
 
+Found a security vulnerability? Report it privately as described in [SECURITY.md](SECURITY.md), not as a public issue.
+
 ## Ways to help
 
 1. **Report a mistake or something out of date:** use the "Correction" issue template (see [CORRECTIONS.md](CORRECTIONS.md)).

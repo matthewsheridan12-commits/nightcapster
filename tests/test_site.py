@@ -171,6 +171,18 @@ def test_no_email_addresses_anywhere(site):
         assert "CONTACT EMAIL" not in text, f"{path.relative_to(site)} shows the email placeholder"
 
 
+ANALYTICS_MARKERS = ("gtag", "googletagmanager", "google-analytics", "plausible", "umami", "matomo")
+
+
+def test_no_analytics_markers_anywhere(site):
+    built = sorted(p for p in site.rglob("*") if p.suffix in (".html", ".css", ".js"))
+    assert built
+    for path in built:
+        text = path.read_text(encoding="utf-8").lower()
+        for marker in ANALYTICS_MARKERS:
+            assert marker not in text, f"{path.relative_to(site)} contains the analytics marker {marker!r}"
+
+
 def test_pages_read_without_javascript(site):
     """The words are in the HTML itself; scripts only add the checklist memory and the filters."""
     for path in html_files(site):

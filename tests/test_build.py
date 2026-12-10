@@ -250,6 +250,59 @@ def test_method_and_corrections_are_rendered(site):
         assert f"/issues/new?template={form.name}" in html
 
 
+def test_security_page_is_rendered(site):
+    text = squash(page_text(site / "security" / "index.html"))
+    headings = re.findall(r"^## (.+)$", (ROOT / "SECURITY.md").read_text(encoding="utf-8"), re.M)
+    assert headings
+    for heading in headings:
+        assert squash(nc_markdown.plain_text(heading)) in text
+    html = (site / "security/index.html").read_text(encoding="utf-8")
+    assert "/security/advisories/new" in html
+    assert squash(PRIVACY) in text
+
+
+def readme_security_note() -> list[str]:
+    """The paragraphs of the README's "### Security" subsection, as plain text."""
+    _, body = nc_markdown.title_and_body((ROOT / "README.md").read_text(encoding="utf-8"), "README.md")
+    _, sections = nc_markdown.split_sections(body)
+    website = nc_markdown.find_section(sections, "The website and the weekly doc watch", "README.md")
+    _, parts = nc_markdown.split_sections(website.body, level=3)
+    note = nc_markdown.find_section(parts, "Security", "README.md")
+    return [nc_markdown.plain_text(p) for p in re.split(r"\n\s*\n", note.body.strip()) if p.strip()]
+
+
+def test_home_page_shows_the_security_note_from_the_readme(site):
+    html = (site / "index.html").read_text(encoding="utf-8")
+    m = re.search(r'<h3 id="security">Security</h3>(.*?)<a class="more" href="method/">', html, re.S)
+    assert m, "the Security note belongs in the facts column, before the link to the method"
+    note = m.group(1)
+    paragraphs = readme_security_note()
+    assert len(paragraphs) >= 2
+    for paragraph in paragraphs:
+        assert squash(paragraph) in squash(page_text_of(note))
+    assert squash(PRIVACY) in squash(page_text_of(note))
+    assert 'href="security/"' in note
+
+
+def test_every_footer_links_the_security_page(site):
+    for path in sorted(site.rglob("*.html")):
+        html = path.read_text(encoding="utf-8")
+        footer = re.search(r'<ul class="footer-links">.*?</ul>', html, re.S).group(0)
+        m = re.search(r'<a href="([^"]*)">Security</a>', footer)
+        assert m, path.relative_to(site)
+        href = m.group(1)
+        if path.name == "404.html":
+            assert href.endswith("/security/"), href
+        else:
+            target = (path.parent / href).resolve()
+            assert target == (site / "security").resolve(), f"{path.relative_to(site)}: {href}"
+
+
+PRIVACY = ("No cookies, no analytics, no tracking. The checklist remembers your ticks only in your own browser, "
+           "and nothing is sent anywhere. The site is hosted on GitHub Pages, which keeps its own server logs "
+           "under GitHub's privacy statement.")
+
+
 # -- the About disclosure and the "helped me" form ----------------------------
 
 DISCLOSURE = (

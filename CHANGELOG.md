@@ -21,6 +21,7 @@ First public release.
 - A logo, favicons and a social-preview image: a cream letter C wearing a nightcap, on dark navy. The mark shows in the site header; every page links its icons and an `og:image` / `twitter:image` preview. The SVG sources are in [brand/](brand/), and `npm run icons` redraws the PNG and ICO files from them.
 - A disclosure in the About section, saying who makes NightCapster and that it takes no money from any provider, and a "Did this help you or your business?" issue form, linked from the About section, the README and the footer of every page.
 - [FEATURE_MAP.md](FEATURE_MAP.md), a map of every feature, page, data file, script and workflow and how to reach it, a pull-request template with a box to keep the map current, and a test that the map's paths exist and that it mentions every site template, workflow and issue form.
+- [SECURITY.md](SECURITY.md), published on the website as a Security page and linked from every footer: how to report a vulnerability privately through GitHub, what is in scope, and what we check. A short Security note on the home page and in the README, with the privacy line: no cookies, no analytics, no tracking. [LICENSE](LICENSE) now says which code is MIT in the same words as the README.
 
 ### Known gaps
 - Several cells are marked **not documented** or **unverified** on purpose. They are listed per provider under `not_verified`.

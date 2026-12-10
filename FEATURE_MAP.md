@@ -18,6 +18,7 @@ This map says where each feature lives, how to reach it and what to check when y
 | Atom feed | `feed.xml` | [site/templates/feed.xml](site/templates/feed.xml) |
 | Method | `method/` | [METHODOLOGY.md](METHODOLOGY.md) |
 | Corrections | `corrections/` | [CORRECTIONS.md](CORRECTIONS.md), [site/templates/_issue_forms.html](site/templates/_issue_forms.html) |
+| Security | `security/` | [SECURITY.md](SECURITY.md), [site/templates/document.html](site/templates/document.html) |
 | Page not found | `404.html` | [site/templates/404.html](site/templates/404.html) |
 | Sitemap and robots | `sitemap.xml`, `robots.txt` | [site/templates/sitemap.xml](site/templates/sitemap.xml), [scripts/build_site.py](scripts/build_site.py) |
 | Wake-Up Call data downloads | `data/wake-up-call.json`, `data/wake-up-call-examples.json` | [scripts/build_site.py](scripts/build_site.py) |
@@ -66,18 +67,18 @@ Every section below has "Who can use it: anyone; there are no accounts" and "API
 
 ## Home page
 
-- **What it does:** States the one-sentence promise, shows the three largest reported incidents, introduces Wake-Up Call and the checklist, lists the providers, and carries the "How we handle facts" and "Not affiliated, not advice" (About) sections.
+- **What it does:** States the one-sentence promise, shows the three largest reported incidents, introduces Wake-Up Call and the checklist, lists the providers, and carries the "How we handle facts" section with the README's "Security" note under it, and the "Not affiliated, not advice" (About) section.
 - **How to reach it:** The site root, or the site name in the header of any page.
-- **Web files:** [site/templates/home.html](site/templates/home.html); built by `build_home` in [scripts/build_site.py](scripts/build_site.py) (line 319). The About section is at `#about`.
-- **Data / storage:** Reads [README.md](README.md): the first paragraph must be the promise in bold, and the sections "How we handle facts" and "Not affiliated, not advice" must exist, or the build stops. Two glossary definitions come from the "Words used here" section of [CHECKLIST.md](CHECKLIST.md). Incidents and providers come from the data files.
-- **Tests:** [tests/test_build.py](tests/test_build.py) (largest incidents, version and dates, the About disclosure word for word, the "Did this help you?" link), [tests/test_data.py](tests/test_data.py) (missing README section fails).
-- **Gotchas:** Editing the README's bold first paragraph or renaming those two sections changes or breaks the home page. The About wording is checked word for word.
+- **Web files:** [site/templates/home.html](site/templates/home.html); built by `build_home` in [scripts/build_site.py](scripts/build_site.py) (line 320). The About section is at `#about`.
+- **Data / storage:** Reads [README.md](README.md): the first paragraph must be the promise in bold, and the sections "How we handle facts" and "Not affiliated, not advice" must exist, as must a `### Security` subsection at the end of "The website and the weekly doc watch", or the build stops. The Security note is shown at `#security`, under the facts list. Two glossary definitions come from the "Words used here" section of [CHECKLIST.md](CHECKLIST.md). Incidents and providers come from the data files.
+- **Tests:** [tests/test_build.py](tests/test_build.py) (largest incidents, version and dates, the About disclosure word for word, the "Did this help you?" link, the Security note and its link to `security/`), [tests/test_data.py](tests/test_data.py) (missing README section fails).
+- **Gotchas:** Editing the README's bold first paragraph or renaming those two sections, or the `### Security` subsection, changes or breaks the home page. The About wording is checked word for word.
 
 ## Checklist
 
 - **What it does:** The step-by-step list from [CHECKLIST.md](CHECKLIST.md) as a page with tick boxes, a progress count, a way to hide services you do not use, reset and undo, and print.
 - **How to reach it:** `checklist/`; "Checklist" in the header; "Do the checklist tonight" on the home page.
-- **Web files:** [site/templates/checklist.html](site/templates/checklist.html); built by `build_checklist` in [scripts/build_site.py](scripts/build_site.py) (line 279); [site/static/js/checklist.js](site/static/js/checklist.js); Markdown rendering in [scripts/nc_markdown.py](scripts/nc_markdown.py).
+- **Web files:** [site/templates/checklist.html](site/templates/checklist.html); built by `build_checklist` in [scripts/build_site.py](scripts/build_site.py) (line 280); [site/static/js/checklist.js](site/static/js/checklist.js); Markdown rendering in [scripts/nc_markdown.py](scripts/nc_markdown.py).
 - **Data / storage:** Ticks and hidden services are kept in `localStorage` under the key `nightcapster.checklist.v1` ([site/static/js/checklist.js](site/static/js/checklist.js) line 7), on the visitor's device only. Nothing is sent anywhere. Without JavaScript the page still reads; ticks are then not saved.
 - **Tests:** [tests/test_build.py](tests/test_build.py) (a box for every item; ids do not move when an item is added), [tests/test_data.py](tests/test_data.py) (checklist version must match the data), [tests/browser/check.mjs](tests/browser/check.mjs) (ticks are remembered in this browser only).
 - **Gotchas:** The build needs at least one `- [ ]` item and the sections "Do this for every provider you use", "Words used here" and "Provider sections". Provider sub-sections are matched to provider cards by their first word; two sub-sections starting with the same word stop the build.
@@ -86,7 +87,7 @@ Every section below has "Who can use it: anyone; there are no accounts" and "API
 
 - **What it does:** You pick a provider, your setup and a spend rate; the page shows the most the provider could charge after 1, 24 and 48 hours before its documented controls stop spend, with a citation beside each figure. A model of documented controls, not a prediction and not financial advice.
 - **How to reach it:** `wake-up-call/`; "Wake-Up Call" in the header; "Open Wake-Up Call" on the home page.
-- **Web files:** [site/templates/wake-up-call.html](site/templates/wake-up-call.html); built by `build_wake_up_call` in [scripts/build_site.py](scripts/build_site.py) (line 406); the rules in [scripts/nc_wakeup.py](scripts/nc_wakeup.py); the browser arithmetic in [site/static/js/wake-up-call.js](site/static/js/wake-up-call.js), which mirrors the Python model.
+- **Web files:** [site/templates/wake-up-call.html](site/templates/wake-up-call.html); built by `build_wake_up_call` in [scripts/build_site.py](scripts/build_site.py) (line 411); the rules in [scripts/nc_wakeup.py](scripts/nc_wakeup.py); the browser arithmetic in [site/static/js/wake-up-call.js](site/static/js/wake-up-call.js), which mirrors the Python model.
 - **Data / storage:** Figures are read from [data/providers.yaml](data/providers.yaml) and [incidents/incidents.yaml](incidents/incidents.yaml) at build time. The build writes `data/wake-up-call.json`, `data/wake-up-call-examples.json` and `assets/js/wake-up-call-data.js` into the site; the page loads the `.js` file (same content as the JSON) and never requests the JSON. The two JSON files are linked from the page as free downloads. The script saves nothing and uses no `localStorage`.
 - **Tests:** [tests/test_wake_up_call.py](tests/test_wake_up_call.py), and [tests/browser/check.mjs](tests/browser/check.mjs), which checks the browser gives the figures the build worked out.
 - **Gotchas:** A change to the arithmetic must be made in both [scripts/nc_wakeup.py](scripts/nc_wakeup.py) and [site/static/js/wake-up-call.js](site/static/js/wake-up-call.js). Where the data has no figure the page says unknown. [METHODOLOGY.md](METHODOLOGY.md#wake-up-call) explains the method.
@@ -95,7 +96,7 @@ Every section below has "Who can use it: anyone; there are no accounts" and "API
 
 - **What it does:** One card per provider (14 today) saying what the provider's own documentation says about hard caps, alert-only budgets, auto-reload, automatic limit increases, enforcement lag and whether an admin API can read the setting, with sources, the last-verified date, a "re-verification due" badge, and what the doc watch knows about the sources.
 - **How to reach it:** `providers/`; "Provider facts" in the header; the provider list on the home page links to `providers/#<provider>`.
-- **Web files:** [site/templates/providers.html](site/templates/providers.html), [site/templates/_sources.html](site/templates/_sources.html), [site/templates/_watch.html](site/templates/_watch.html); built by `build_providers` in [scripts/build_site.py](scripts/build_site.py) (line 349); [site/static/js/providers.js](site/static/js/providers.js) adds a name filter and a hard-cap filter.
+- **Web files:** [site/templates/providers.html](site/templates/providers.html), [site/templates/_sources.html](site/templates/_sources.html), [site/templates/_watch.html](site/templates/_watch.html); built by `build_providers` in [scripts/build_site.py](scripts/build_site.py) (line 354); [site/static/js/providers.js](site/static/js/providers.js) adds a name filter and a hard-cap filter.
 - **Data / storage:** [data/providers.yaml](data/providers.yaml); status words and labels from [scripts/build_providers_md.py](scripts/build_providers_md.py); "Words we use for gaps" from [METHODOLOGY.md](METHODOLOGY.md). The badge uses `stale_after_days` (90) in [site/config.yaml](site/config.yaml). [site/static/js/providers.js](site/static/js/providers.js) stores nothing and makes no requests.
 - **Tests:** [tests/test_build.py](tests/test_build.py) (each card matches the data, file order, no scores, badge follows the date), [tests/test_data.py](tests/test_data.py).
 - **Gotchas:** The page works without JavaScript; the filters are an extra. An unknown status word stops the build.
@@ -109,7 +110,7 @@ Every section below has "Who can use it: anyone; there are no accounts" and "API
   - `incidents/2026-04-gemini-12k-tier-upgrade/`
   - `incidents/2026-04-google-cloud-18k-cloud-run/`
   - `incidents/2026-07-bedrock-14k-day/`
-- **Web files:** [site/templates/incidents.html](site/templates/incidents.html), [site/templates/incident.html](site/templates/incident.html), [site/templates/_sources.html](site/templates/_sources.html), [site/templates/_watch.html](site/templates/_watch.html); built by `build_incidents` in [scripts/build_site.py](scripts/build_site.py) (line 375).
+- **Web files:** [site/templates/incidents.html](site/templates/incidents.html), [site/templates/incident.html](site/templates/incident.html), [site/templates/_sources.html](site/templates/_sources.html), [site/templates/_watch.html](site/templates/_watch.html); built by `build_incidents` in [scripts/build_site.py](scripts/build_site.py) (line 380).
 - **Data / storage:** [incidents/incidents.yaml](incidents/incidents.yaml) (the index), one Markdown file per incident in [incidents/](incidents/), and the intro paragraph of [incidents/README.md](incidents/README.md).
 - **Tests:** [tests/test_build.py](tests/test_build.py) (each page matches the data, the library lists every incident, "about" follows the amount text), [tests/test_data.py](tests/test_data.py) (file must match the index, must be in the index page, a missing file fails).
 - **Gotchas:** An incident must be in `incidents.yaml`, have its own file, and be listed in [incidents/README.md](incidents/README.md), or the build stops. The large figure says "about" only when the incident's own `amount` text says so.
@@ -118,7 +119,7 @@ Every section below has "Who can use it: anyone; there are no accounts" and "API
 
 - **What it does:** A dated log that merges the releases in [CHANGELOG.md](CHANGELOG.md) with the source-page changes the doc watch found. The same items are published as an Atom feed.
 - **How to reach it:** `changes/`; "What changed" in the header. The feed is `feed.xml`, linked as "Atom feed" in every footer and from every page's `<head>`.
-- **Web files:** [site/templates/changes.html](site/templates/changes.html), [site/templates/feed.xml](site/templates/feed.xml); built by `build_changes` (line 444) and `build_extras` (line 515) in [scripts/build_site.py](scripts/build_site.py).
+- **Web files:** [site/templates/changes.html](site/templates/changes.html), [site/templates/feed.xml](site/templates/feed.xml); built by `build_changes` (line 449) and `build_extras` (line 522) in [scripts/build_site.py](scripts/build_site.py).
 - **Data / storage:** [CHANGELOG.md](CHANGELOG.md) (parsed in [scripts/nc_data.py](scripts/nc_data.py)) and [data/watch/log.json](data/watch/log.json).
 - **Tests:** [tests/test_build.py](tests/test_build.py) (changes page and feed; watch records show on the site; "no watch run" said plainly), [tests/test_data.py](tests/test_data.py) (the changelog must match the data).
 - **Gotchas:** The newest release heading in the changelog must agree with `dataset_version` and `dataset_date` in [data/providers.yaml](data/providers.yaml).
@@ -127,23 +128,32 @@ Every section below has "Who can use it: anyone; there are no accounts" and "API
 
 - **What it does:** Renders [METHODOLOGY.md](METHODOLOGY.md) and [CORRECTIONS.md](CORRECTIONS.md) as pages with a table of contents.
 - **How to reach it:** `method/` ("Method" in the header) and `corrections/` ("Corrections" in the header, and "Report an error" in every footer).
-- **Web files:** [site/templates/document.html](site/templates/document.html), [site/templates/_issue_forms.html](site/templates/_issue_forms.html); built by `build_documents` in [scripts/build_site.py](scripts/build_site.py) (line 480).
+- **Web files:** [site/templates/document.html](site/templates/document.html), [site/templates/_issue_forms.html](site/templates/_issue_forms.html); built by `build_documents` in [scripts/build_site.py](scripts/build_site.py) (line 485).
 - **Data / storage:** The Markdown files themselves. On the corrections page, the block between `<!-- site:issue-forms-start -->` and `<!-- site:issue-forms-end -->` in [CORRECTIONS.md](CORRECTIONS.md) is replaced by a list of issue forms.
 - **Tests:** [tests/test_build.py](tests/test_build.py) (method and corrections are rendered; the "Did this help you?" form is not in the corrections list).
-- **Gotchas:** The corrections-page form list is built only from the Markdown forms (`*.md` with front matter) in [.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE/) by `issue_forms` (line 498). The YAML form [helped-me.yml](.github/ISSUE_TEMPLATE/helped-me.yml) is deliberately not in that list; it is linked from the footer and the About section instead. That is not a missing form.
+- **Gotchas:** The corrections-page form list is built only from the Markdown forms (`*.md` with front matter) in [.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE/) by `issue_forms` (line 505). The YAML form [helped-me.yml](.github/ISSUE_TEMPLATE/helped-me.yml) is deliberately not in that list; it is linked from the footer and the About section instead. That is not a missing form.
+
+## Security
+
+- **What it does:** Renders [SECURITY.md](SECURITY.md) as a page with a table of contents: how to report a vulnerability privately through GitHub's "Report a vulnerability" form, what is in scope, the supported version, what we check, and the privacy line.
+- **How to reach it:** `security/`; "Security" in every footer; the link in the Security note on the home page and in [README.md](README.md). Not in the header.
+- **Web files:** [site/templates/document.html](site/templates/document.html); built by `build_documents` in [scripts/build_site.py](scripts/build_site.py) (line 485). A Markdown link to `SECURITY.md` becomes a link to `security/` through the `pages` map in `Site.__init__` (line 119).
+- **Data / storage:** [SECURITY.md](SECURITY.md) itself.
+- **Tests:** [tests/test_build.py](tests/test_build.py) (the page is built with every `##` heading of the file; the home page has the Security note and links to `security/`), [tests/test_site.py](tests/test_site.py) (no email addresses; no analytics markers in any built file).
+- **Gotchas:** Vulnerability reports go only through GitHub private vulnerability reporting on `repo_url`. Never add an email address: [tests/test_site.py](tests/test_site.py) fails on any `mailto:` or address in the built site, and this file is built into it.
 
 ## 404 page, sitemap, robots.txt and other build outputs
 
 - **What it does:** `404.html` is shown for any unknown address and links to every header page; it carries `noindex`. `sitemap.xml` lists every page. `robots.txt` allows everything and points at the sitemap.
 - **How to reach it:** Any address that does not exist; `sitemap.xml`; `robots.txt`.
-- **Web files:** [site/templates/404.html](site/templates/404.html), [site/templates/sitemap.xml](site/templates/sitemap.xml); `robots.txt` is written directly by `build_extras` in [scripts/build_site.py](scripts/build_site.py) (line 515).
+- **Web files:** [site/templates/404.html](site/templates/404.html), [site/templates/sitemap.xml](site/templates/sitemap.xml); `robots.txt` is written directly by `build_extras` in [scripts/build_site.py](scripts/build_site.py) (line 522).
 - **Data / storage:** Other files the build writes: `.nojekyll` (empty; lets the host serve paths that start with `_`), everything in [site/static/](site/static/) copied to `assets/`, and the Wake-Up Call files above. A `CNAME` file is written only when `base_url` in [site/config.yaml](site/config.yaml) is a custom domain; it is written today, because `base_url` is `https://nightcapster.org/`. The Pages workflow publishes with GitHub Actions, which ignores a `CNAME` file; the custom domain is set in the repository's Pages settings. `repo_url` is `https://github.com/matthewsheridan12-commits/nightcapster`. Do not add a CNAME file by hand; the build stops if one disagrees with `base_url`.
 - **Tests:** [tests/test_site.py](tests/test_site.py) (404 links resolve from any address, the sitemap lists every page), [tests/test_build.py](tests/test_build.py) (custom domain comes from one value), [tests/test_data.py](tests/test_data.py) (CNAME must match config).
 - **Gotchas:** The 404 page's links start from the site's root path, not relative to the page, because it can be shown at any address.
 
 ## Header navigation and footer
 
-- **What it does:** The header shows the site name and mark, then the `NAV` list in [scripts/build_site.py](scripts/build_site.py) (line 41): Checklist (`checklist/`), Wake-Up Call (`wake-up-call/`), Provider facts (`providers/`), Incidents (`incidents/`), What changed (`changes/`), Method (`method/`), Corrections (`corrections/`). The footer gives the dataset version and dates, the independence note with a link to `#about`, the "Did this help you or your business?" link, Report an error, Atom feed, source and data, Contribute, and the licenses.
+- **What it does:** The header shows the site name and mark, then the `NAV` list in [scripts/build_site.py](scripts/build_site.py) (line 41): Checklist (`checklist/`), Wake-Up Call (`wake-up-call/`), Provider facts (`providers/`), Incidents (`incidents/`), What changed (`changes/`), Method (`method/`), Corrections (`corrections/`). The footer gives the dataset version and dates, the independence note with a link to `#about`, the "Did this help you or your business?" link, Report an error, Security (`security/`), Atom feed, source and data, Contribute, and the licenses.
 - **Web files:** [site/templates/base.html](site/templates/base.html), [site/static/css/site.css](site/static/css/site.css).
 - **Tests:** [tests/test_site.py](tests/test_site.py) (basic page furniture, every internal link resolves), [tests/test_build.py](tests/test_build.py) (every footer has the "Did this help you?" link).
 
@@ -219,7 +229,7 @@ Each page works without its script. [tests/test_site.py](tests/test_site.py) che
 | [tests/conftest.py](tests/conftest.py) | Shared fixtures: the site built once as of a fixed date, and a scratch copy of the repository. |
 | [tests/test_data.py](tests/test_data.py) | Data agreement and the build's refusals (missing dates, sources, files, stale table, CNAME). |
 | [tests/test_build.py](tests/test_build.py) | The site matches the data; changing data changes the site; templates hold no figures. |
-| [tests/test_site.py](tests/test_site.py) | Links, page weight, no loads from other sites, CSP on every page, no cookies or requests, no email addresses, readable without JavaScript, sitemap. |
+| [tests/test_site.py](tests/test_site.py) | Links, page weight, no loads from other sites, CSP on every page, no cookies or requests, no email addresses, no analytics markers, readable without JavaScript, sitemap. |
 | [tests/test_brand.py](tests/test_brand.py) | Icons and social preview. |
 | [tests/test_wake_up_call.py](tests/test_wake_up_call.py) | The Wake-Up Call model and its export. |
 | [tests/test_doc_watch.py](tests/test_doc_watch.py) | The doc watch, against [tests/fixtures/watch/](tests/fixtures/watch/). |

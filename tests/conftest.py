@@ -13,7 +13,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import build_site  # noqa: E402
 
 TODAY = "2026-12-06"
-COPIED = ["README.md", "CHECKLIST.md", "METHODOLOGY.md", "CORRECTIONS.md", "CHANGELOG.md",
+COPIED = ["README.md", "CHECKLIST.md", "METHODOLOGY.md", "CORRECTIONS.md", "SECURITY.md",
+          "CHANGELOG.md",
           "data", "incidents", "site", ".github/ISSUE_TEMPLATE", "LICENSES", "scripts"]
 
 

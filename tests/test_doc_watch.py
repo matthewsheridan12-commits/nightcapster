@@ -310,7 +310,7 @@ def test_reverify_due_after_ninety_days(repo):
 def test_the_site_reads_what_the_watch_writes(repo, pages, tmp_path):
     """The watch's files and the site build must agree on their format."""
     import build_site
-    for name in ("README.md", "CHECKLIST.md", "METHODOLOGY.md", "CORRECTIONS.md", "CHANGELOG.md"):
+    for name in ("README.md", "CHECKLIST.md", "METHODOLOGY.md", "CORRECTIONS.md", "SECURITY.md", "CHANGELOG.md"):
         shutil.copy(ROOT / name, repo / name)
     shutil.copytree(ROOT / ".github/ISSUE_TEMPLATE", repo / ".github/ISSUE_TEMPLATE")
     w.run(repo, TODAY, FakeFetcher(pages), archive=archive_stub)

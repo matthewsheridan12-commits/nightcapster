@@ -121,6 +121,7 @@ class Site:
             "CHECKLIST.md": "checklist/",
             "METHODOLOGY.md": "method/",
             "CORRECTIONS.md": "corrections/",
+            "SECURITY.md": "security/",
             "CHANGELOG.md": "changes/",
             "data/providers.md": "providers/",
             "site/templates/wake-up-call.html": "wake-up-call/",
@@ -326,6 +327,9 @@ class Site:
         promise = mdx.plain_text(paragraphs[0])
         facts = mdx.find_section(sections, "How we handle facts", source)
         about = mdx.find_section(sections, "Not affiliated, not advice", source)
+        website = mdx.find_section(sections, "The website and the weekly doc watch", source)
+        _, website_parts = mdx.split_sections(website.body, level=3)
+        security = mdx.find_section(website_parts, "Security", source)
         biggest = sorted(incidents, key=lambda i: i["amount_usd"], reverse=True)[:3]
         # Two definitions from the checklist's own glossary explain the problem in its words.
         glossary = []
@@ -344,6 +348,7 @@ class Site:
             glossary=[g for g in glossary if g[0].lower().startswith(("hard cap", "alert"))],
             facts=self.md(facts.body, source, "").html,
             about=self.md(about.body, source, "").html,
+            security=self.md(security.body, source, "").html,
         )
 
     def build_providers(self, providers: list[dict]) -> None:
@@ -483,6 +488,8 @@ class Site:
             ("METHODOLOGY.md", "method/", "How the facts are collected, dated and re-checked."),
             ("CORRECTIONS.md", "corrections/", "How anyone, including providers, can report an error, "
                                                "and the public log of corrections."),
+            ("SECURITY.md", "security/", "How to report a security problem privately, what we check, "
+                                         "and what the site does not collect: no cookies, no analytics, no tracking."),
         ]:
             title, body = mdx.title_and_body(self.read(source), source)
             body, uses_forms = site_only(body, source)

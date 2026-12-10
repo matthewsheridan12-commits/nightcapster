@@ -40,6 +40,7 @@ The common thread is not that one company is careless. Several different things 
 | [incidents/](incidents/) | One page per reported incident, plus an index file. |
 | [METHODOLOGY.md](METHODOLOGY.md) | How we collect, date and re-check facts. |
 | [CORRECTIONS.md](CORRECTIONS.md) | How anyone, including providers, can tell us we got something wrong, and how fast we respond. |
+| [SECURITY.md](SECURITY.md) | How to report a security problem privately, and what we check. |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to add an incident or fix a fact, and what evidence we need. |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each release. |
 | [FEATURE_MAP.md](FEATURE_MAP.md) | Where each feature, page, data file, script and workflow lives, how to reach it, and how it is tested. |
@@ -86,6 +87,12 @@ Once a week, [the doc watch](data/watch/README.md) reads every source page cited
 The site also has a page called [Wake-Up Call](site/templates/wake-up-call.html): see the bill you could wake up to. You pick a provider, your setup and a spend rate, and it shows the maximum possible charge after 1 hour, 24 hours and 48 hours before anything in the provider's documented controls stops spend, and which single setting shrinks the 48-hour figure the most. Every figure has a citation, and where the data gives no figure the page says unknown. It is a model of documented controls, not a prediction of a real bill, and not financial advice; [METHODOLOGY.md](METHODOLOGY.md#wake-up-call) explains how it works. The build also writes the calculator's inputs to `data/wake-up-call.json` on the site, free to download and reuse.
 
 The site sets no cookies, loads nothing from other sites and sends nothing anywhere. The checklist page remembers your ticks in your own browser only. Wake-Up Call works everything out in your browser and saves nothing.
+
+### Security
+
+To report a security problem, use GitHub's private vulnerability reporting, not a public issue. The [security policy](SECURITY.md) says how, and lists what we check: GitHub's Dependabot alerts, secret scanning and CodeQL code scanning, and CI on every pull request.
+
+No cookies, no analytics, no tracking. The checklist remembers your ticks only in your own browser, and nothing is sent anywhere. The site is hosted on GitHub Pages, which keeps its own server logs under [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 ## Correct us
 

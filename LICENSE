@@ -2,14 +2,15 @@ This project uses two licenses. Which one applies depends on what the file is.
 
 1. Data and documentation: Creative Commons Attribution 4.0 International (CC BY 4.0)
    Applies to everything that is not code: README.md, CHECKLIST.md, METHODOLOGY.md, CORRECTIONS.md,
-   CHANGELOG.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md, everything in data/ and incidents/, and the
-   issue templates.
+   SECURITY.md, CHANGELOG.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md, everything in data/ and incidents/,
+   and the issue templates. Website text generated from these files is documentation too.
    Full text: LICENSES/CC-BY-4.0.txt  (also https://creativecommons.org/licenses/by/4.0/)
    You may share and adapt it for any purpose, including commercially, if you give credit, link to the
    license, and say if you made changes.
 
 2. Code: MIT License
-   Applies to files in scripts/ (and any other source code added later).
+   Applies to code: the scripts in scripts/, the website templates, styles and scripts in site/,
+   the tests in tests/, and any code added later.
    Full text: LICENSES/MIT.txt
 
 Copyright (c) 2026 Matthew James Sheridan and contributors.
