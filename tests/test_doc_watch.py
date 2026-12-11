@@ -186,7 +186,7 @@ def test_sources_come_from_both_data_files(repo):
     urls = [s.url for s in sources]
     assert len(urls) == len(set(urls)) > 40
     assert sum(1 for o in owners if o.startswith("provider:")) == 14
-    assert sum(1 for o in owners if o.startswith("incident:")) == 5
+    assert sum(1 for o in owners if o.startswith("incident:")) == 6
     shared = next(s for s in sources if s.url.endswith("/5239160"))
     assert shared.owners == ["provider:google", "incident:2026-03-gemini-10k-maps-key", "incident:2026-04-gemini-12k-tier-upgrade"]
 
@@ -498,10 +498,10 @@ def test_reverify_due_issues_open_once_and_close_when_fresh(repo):
     _, owners = w.collect_sources(repo)
     report["reverify_due"] = w.reverify_due(owners, dt.date(2027, 3, 7))
     w.sync_issues(gh, report)
-    assert len(gh.issues) == 19 and all(i["labels"] == ["reverify-due"] for i in gh.issues)
+    assert len(gh.issues) == 20 and all(i["labels"] == ["reverify-due"] for i in gh.issues)
     assert "last verified on 2026-12-06, 91 days" in gh.issues[0]["body"]
     w.sync_issues(gh, report)
-    assert len(gh.issues) == 19
+    assert len(gh.issues) == 20
     report["reverify_due"] = []
     w.sync_issues(gh, report)
     assert all(i["state"] == "closed" for i in gh.issues)

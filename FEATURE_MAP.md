@@ -110,6 +110,7 @@ Every section below has "Who can use it: anyone; there are no accounts" and "API
   - `incidents/2026-04-gemini-12k-tier-upgrade/`
   - `incidents/2026-04-google-cloud-18k-cloud-run/`
   - `incidents/2026-07-bedrock-14k-day/`
+  - `incidents/2026-09-vertex-ai-76k-late-alert/`
 - **Web files:** [site/templates/incidents.html](site/templates/incidents.html), [site/templates/incident.html](site/templates/incident.html), [site/templates/_sources.html](site/templates/_sources.html), [site/templates/_watch.html](site/templates/_watch.html); built by `build_incidents` in [scripts/build_site.py](scripts/build_site.py) (line 380).
 - **Data / storage:** [incidents/incidents.yaml](incidents/incidents.yaml) (the index), one Markdown file per incident in [incidents/](incidents/), and the intro paragraph of [incidents/README.md](incidents/README.md).
 - **Tests:** [tests/test_build.py](tests/test_build.py) (each page matches the data, the library lists every incident, "about" follows the amount text), [tests/test_data.py](tests/test_data.py) (file must match the index, must be in the index page, a missing file fails).

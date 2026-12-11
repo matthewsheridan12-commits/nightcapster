@@ -29,7 +29,7 @@ def prose(value) -> str:
 # The incidents whose own 'amount' text says "about" right before the US-dollar figure in
 # amount_usd, and the ones whose text does not. Listed by hand so that the build is checked
 # against a reading of the data, not against itself.
-ABOUT = {"2026-04-gemini-12k-tier-upgrade", "2026-04-google-cloud-18k-cloud-run"}
+ABOUT = {"2026-04-gemini-12k-tier-upgrade", "2026-04-google-cloud-18k-cloud-run", "2026-09-vertex-ai-76k-late-alert"}
 EXACT = {"2026-02-gemini-82k", "2026-03-gemini-10k-maps-key", "2026-07-bedrock-14k-day"}
 
 
@@ -178,10 +178,13 @@ def test_about_follows_the_amount_text(repo, tmp_path):
                         .replace("$14,000 in a single day", "about $14,000 in a single day"), encoding="utf-8")
     out = tmp_path / "out"
     assert build(repo, out) == 0
-    for page in ("index.html", "incidents/index.html"):
-        figures = re.findall(r'<p class="figure(?: small)?">([^<]+)</p>', (out / page).read_text(encoding="utf-8"))
-        assert "US$18,391.78" in figures and "about US$18,391.78" not in figures, page
-        assert "about US$14,000" in figures and "US$14,000" not in figures, page
+    # The home page shows only the three largest incidents, so the $14,000 figure is checked
+    # on the incident library, which lists every incident.
+    figures = re.findall(r'<p class="figure(?: small)?">([^<]+)</p>', (out / "index.html").read_text(encoding="utf-8"))
+    assert "US$18,391.78" in figures and "about US$18,391.78" not in figures, "index.html"
+    figures = re.findall(r'<p class="figure(?: small)?">([^<]+)</p>', (out / "incidents/index.html").read_text(encoding="utf-8"))
+    assert "US$18,391.78" in figures and "about US$18,391.78" not in figures, "incidents/index.html"
+    assert "about US$14,000" in figures and "US$14,000" not in figures, "incidents/index.html"
 
 
 def test_home_shows_version_and_dates(site):

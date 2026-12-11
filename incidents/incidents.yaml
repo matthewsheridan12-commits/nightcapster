@@ -85,3 +85,20 @@ incidents:
     evidence: self_reported
     sources:
       - {title: "InfoQ, 16 Jul 2026", url: "https://www.infoq.com/news/2026/07/ai-agents-billing-guardrails/", accessed: "2026-12-06"}
+
+  - id: 2026-09-vertex-ai-76k-late-alert
+    file: 2026-09-vertex-ai-76k-late-alert.md
+    date_of_incident: "2026-09-28 to 2026-09-29"
+    date_reported: "2026-12-02"
+    provider: Google (Vertex AI on Google Cloud, Gemini 2.5 Flash)
+    amount: "C$75,951 in charges (about US$53,530); cash bill C$72,496, of which C$63,896 was still claimed"
+    amount_usd: 53530
+    amount_note: "The US-dollar figure is our conversion of C$75,951 at the Bank of Canada daily average rate for 29 Sep 2026 (0.7048 US dollars per Canadian dollar). The source states Canadian dollars only."
+    usual_monthly_spend: "not stated (the account holder reported a C$286 monthly budget)"
+    victim_type: "Google Cloud customer who ran an overnight Vertex AI job (as reported by the account holder)"
+    cause: "As reported by the account holder: an overnight Gemini 2.5 Flash job on Vertex AI ran up charges while the early cost-anomaly alert and the budget alerts arrived late or, for the 50%, 80% and 100% budget alerts, not at all. The post does not say why the job used so much."
+    outcome: "As reported by the account holder: Google Billing declined an adjustment and closed both cases as final, the account was shut down in November, and Google Collections asked for the remaining C$63,896."
+    evidence: self_reported
+    sources:
+      - {title: "r/googlecloud, 2 Dec 2026 (the account holder's post)", url: "https://www.reddit.com/r/googlecloud/comments/1yazk1p/google_sent_me_to_collections_20min_vertex_ai/", accessed: "2026-12-11"}
+      - {title: "Hacker News discussion, 4 Dec 2026", url: "https://news.ycombinator.com/item?id=50760520", accessed: "2026-12-11"}

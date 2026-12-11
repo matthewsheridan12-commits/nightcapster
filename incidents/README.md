@@ -11,6 +11,7 @@ investigation, and none of them is a finding of fault.
 | [2026-04-gemini-12k-tier-upgrade](2026-04-gemini-12k-tier-upgrade.md) | Google Gemini API | about US$12,000 | 2026-05-13 |
 | [2026-04-google-cloud-18k-cloud-run](2026-04-google-cloud-18k-cloud-run.md) | Google Cloud / AI Studio | about US$18,391.78 | 2026-04-22 |
 | [2026-07-bedrock-14k-day](2026-07-bedrock-14k-day.md) | AWS Bedrock | $14,000 in one day | 2026-07-16 |
+| [2026-09-vertex-ai-76k-late-alert](2026-09-vertex-ai-76k-late-alert.md) | Google Vertex AI | C$75,951 (about US$53,530), as reported by the account holder | 2026-12-02 |
 
 ## Leads we have not verified (not included above)
 
