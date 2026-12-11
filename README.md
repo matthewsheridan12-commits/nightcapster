@@ -23,6 +23,7 @@ These are reported cases, summarized in [incidents/](incidents/):
 | A developer with a $250 cap said Google's system raised the cap automatically; Google said it believed usage triggered that automatic raise | about US$12,000 | Google Gemini | same article |
 | A budget of about US$7 did not stop a bill of about US$18,392 overnight | about US$18,392 | Google Cloud | [Tom's Hardware, 22 Apr 2026](https://www.tomshardware.com/tech-industry/artificial-intelligence/google-cloud-customer-wakes-up-to-usd18-000-bill-despite-usd7-budget-thanks-to-forgotten-public-api-key-attacker-put-in-60-000-requests-and-blasted-through-usd1-400-spending-cap) |
 | A three-person agency's usual $10 to $15 a month became $14,000 in one day | $14,000 | AWS Bedrock | [InfoQ, 16 Jul 2026](https://www.infoq.com/news/2026/07/ai-agents-billing-guardrails/) |
+| A Google Cloud customer said an overnight Vertex AI job reached C$75,951 while alerts arrived late or not at all (as reported by the account holder, not independently confirmed) | C$75,951 | Google Vertex AI | [r/googlecloud, 2 Dec 2026](https://www.reddit.com/r/googlecloud/comments/1yazk1p/google_sent_me_to_collections_20min_vertex_ai/) |
 
 In the Google cases, Google later reimbursed two of the customers (The Register, 15 May 2026) and a third reported that the
 charge appeared to be waived (Tom's Hardware). Outcomes for the others are not known to us. These are other people's
