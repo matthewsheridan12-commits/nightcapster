@@ -24,7 +24,7 @@ has changed, it opens an issue so that a person can re-read the page and update 
 
 A source URL with no file here is one the watch has not been able to read (for example a page that
 needs JavaScript, or a site that refuses automated readers). Those pages are listed in an issue
-labelled `doc-watch` and are re-checked by hand.
+in the job summary of each doc watch run (not in an issue) and are re-checked by hand.
 
 ## How a page becomes text
 
@@ -42,6 +42,6 @@ every week.
 | A source page changed | `doc-changed` | Re-read the page, update the entry and `last_verified` if needed |
 | A source link returns "not found" or "gone" | `broken-source` | Find where the page moved, or an archived copy |
 | An entry was last verified more than 90 days ago | `reverify-due` | Re-verify the entry (see [METHODOLOGY.md](../../METHODOLOGY.md)) |
-| A page cannot be read automatically | `doc-watch` | Re-check that page by hand at each re-verification |
+| A page cannot be read automatically | none; listed in the run's job summary | Re-check that page by hand at each re-verification |
 
 Updated hash files reach `main` only through a pull request opened by the workflow.

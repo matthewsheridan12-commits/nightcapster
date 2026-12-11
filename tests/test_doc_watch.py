@@ -442,7 +442,7 @@ def test_a_change_opens_one_issue_per_entry_then_comments(repo):
     gh = FakeGitHub()
     report = report_with(repo, changed=GROQ)
     w.sync_issues(gh, report)
-    assert gh.labels == {"doc-changed", "broken-source", "reverify-due", "doc-watch"}
+    assert gh.labels == {"doc-changed", "broken-source", "reverify-due"}
     assert len(gh.issues) == 1
     issue = gh.issues[0]
     assert issue["labels"] == ["doc-changed"] and issue["title"] == "Source page changed: Groq (GroqCloud)"
@@ -507,14 +507,21 @@ def test_reverify_due_issues_open_once_and_close_when_fresh(repo):
     assert all(i["state"] == "closed" for i in gh.issues)
 
 
-def test_unreadable_pages_share_one_quiet_issue(repo):
+def test_unreadable_pages_open_no_issue_but_are_listed_in_the_summary(repo):
     gh = FakeGitHub()
-    w.sync_issues(gh, report_with(repo, thin=GROQ))
-    assert [i["labels"] for i in gh.issues] == [["doc-watch"]] and GROQ in gh.issues[0]["body"]
-    w.sync_issues(gh, report_with(repo, thin=GROQ, blocked="https://openrouter.ai/docs/faq"))
-    assert len(gh.issues) == 1 and gh.comments == [] and "openrouter.ai/docs/faq" in gh.issues[0]["body"]
-    w.sync_issues(gh, report_with(repo))
-    assert gh.issues[0]["state"] == "closed"
+    report = report_with(repo, thin=GROQ, blocked="https://openrouter.ai/docs/faq")
+    assert w.sync_issues(gh, report) == []
+    assert gh.issues == [] and gh.comments == []
+    text = w.summary_markdown(report)
+    heading = "### Source pages the doc watch cannot read (2)"
+    assert heading in text
+    listed = text[text.index(heading):]
+    assert "| " + GROQ + " | thin |" in listed and "| https://openrouter.ai/docs/faq | blocked |" in listed
+    assert "re-checked by hand at each re-verification" in listed
+
+
+def test_summary_says_when_every_page_could_be_read(repo):
+    assert "Every source page could be read." in w.summary_markdown(report_with(repo))
 
 
 def test_nothing_found_means_no_issues(repo):

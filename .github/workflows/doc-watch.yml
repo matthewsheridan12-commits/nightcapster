@@ -6,6 +6,7 @@ name: Doc watch
 # - A page changed:            an issue labelled doc-changed, with an excerpt and an archive link.
 # - A link is broken:          an issue labelled broken-source.
 # - An entry is 90+ days old:  an issue labelled reverify-due.
+# - A page cannot be read:     listed in the run's job summary, not in an issue.
 # - New hashes:                a pull request that touches only data/watch/. Never a push to main.
 #
 # The watch never edits the facts. It uses no API key and no paid service: only the token

@@ -563,7 +563,20 @@ def summary_markdown(report: dict) -> str:
         out.append(f"| {r['status']} | {r['http_status'] or ''} | {r['url']} | {r['detail']} |")
     if report["reverify_due"]:
         out += ["", "Re-verification due: " + ", ".join(d["name"] for d in report["reverify_due"]) + "."]
+    out += [""] + unreadable_markdown(report)
     return "\n".join(out) + "\n"
+
+
+def unreadable_markdown(report: dict) -> list[str]:
+    """The pages the watch could not read, as lines for the run summary. No issue is opened for them."""
+    unreadable = sorted((r for r in report["results"] if r["status"] in UNREADABLE), key=lambda r: r["url"])
+    if not unreadable:
+        return ["Every source page could be read."]
+    return [f"### Source pages the doc watch cannot read ({len(unreadable)})", "",
+            f"On {report['date']} the doc watch could not read these source pages, so it cannot tell whether they "
+            "changed. They need to be re-checked by hand at each re-verification.", "",
+            "| Page | Why | Detail |", "|---|---|---|"] + [
+        f"| {r['url']} | {r['status']} | {r['detail']} |" for r in unreadable]
 
 
 # ---------------------------------------------------------------------------
@@ -617,7 +630,6 @@ LABELS = {
     "doc-changed": ("1d4f8f", "The doc watch found that a cited source page changed"),
     "broken-source": ("555a64", "A cited source link no longer works"),
     "reverify-due": ("8a8f99", "An entry was last verified more than 90 days ago"),
-    "doc-watch": ("dcd8ce", "Doc watch housekeeping"),
 }
 
 
@@ -734,25 +746,6 @@ def sync_issues(gh, report: dict) -> list[str]:
             gh.edit(issue["number"], state="closed")
             done.append(f"closed #{issue['number']} (reverify-due, {m.group(1)})")
 
-    # Pages the watch cannot read: one housekeeping issue, rewritten each run, no comments.
-    unreadable = [r for r in report["results"] if r["status"] in UNREADABLE]
-    mark = marker("unreadable", "all")
-    existing = find(gh.open_issues("doc-watch"), mark)
-    if unreadable:
-        rows = "\n".join(f"| {r['url']} | {r['status']} | {r['detail']} |" for r in sorted(unreadable, key=lambda r: r["url"]))
-        body = (f"{mark}\nOn {date} the doc watch could not read these source pages, so it cannot tell whether they "
-                "changed. They need to be re-checked by hand at each re-verification. This issue is rewritten "
-                "after every run and closes itself when the list is empty.\n\n"
-                f"| Page | Why | Detail |\n|---|---|---|\n{rows}")
-        if existing:
-            gh.edit(existing["number"], body=body)
-            done.append(f"updated #{existing['number']} (unreadable pages: {len(unreadable)})")
-        else:
-            issue = gh.create("Doc watch: source pages it cannot read", body, ["doc-watch"])
-            done.append(f"opened #{issue['number']} (unreadable pages: {len(unreadable)})")
-    elif existing:
-        gh.edit(existing["number"], state="closed")
-        done.append(f"closed #{existing['number']} (all pages readable)")
     return done
 
 

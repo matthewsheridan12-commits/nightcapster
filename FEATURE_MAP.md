@@ -167,7 +167,7 @@ Every section below has "Who can use it: anyone; there are no accounts" and "API
 
 ## Weekly doc watch
 
-- **What it does:** Reads every source URL in [data/providers.yaml](data/providers.yaml) and [incidents/incidents.yaml](incidents/incidents.yaml), turns each page into plain text, and compares a hash with the one stored in [data/watch/](data/watch/). It opens issues (labels `doc-changed`, `broken-source`, `reverify-due`, `doc-watch`) and proposes new hashes in a pull request that touches only `data/watch/`. It never edits the facts and uses no API key.
+- **What it does:** Reads every source URL in [data/providers.yaml](data/providers.yaml) and [incidents/incidents.yaml](incidents/incidents.yaml), turns each page into plain text, and compares a hash with the one stored in [data/watch/](data/watch/). It opens issues (labels `doc-changed`, `broken-source`, `reverify-due`), lists the pages it cannot read in the run's job summary, and proposes new hashes in a pull request that touches only `data/watch/`. It never edits the facts and uses no API key.
 - **How to reach it:** Repository file only. Commands: `python3 scripts/doc_watch.py run`, `issues --report FILE`, `self-test`.
 - **Web files:** [scripts/doc_watch.py](scripts/doc_watch.py), [.github/workflows/doc-watch.yml](.github/workflows/doc-watch.yml).
 - **Data / storage:** [data/watch/](data/watch/). Its results appear on `changes/`, in `feed.xml`, and in the footer and on provider and incident pages.
