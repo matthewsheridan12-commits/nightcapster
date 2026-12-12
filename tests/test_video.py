@@ -67,10 +67,62 @@ def test_the_transcript_and_the_download_link_resolve(site):
     page = home(site)
     transcript = [href for href in page.links if href.endswith("assets/video/transcript.txt")]
     download = [href for href in page.links if href.endswith("assets/video/nightcapster-demo.mp4")]
-    assert len(transcript) == 1 and len(download) == 1
+    assert len(transcript) == 1 and len(download) == 2
     assert "Read the transcript</a>" in (site / "index.html").read_text(encoding="utf-8")
     for href in transcript + download:
         assert resolve(site, site / "index.html", href)[0].is_file(), href
+
+
+def test_the_note_under_the_video_has_a_visible_download_link(site):
+    from html.parser import HTMLParser
+
+    class Links(HTMLParser):
+        """Every <a href> on the page, with its text, and whether it sits inside <video> or the demo note."""
+
+        def __init__(self) -> None:
+            super().__init__()
+            self.links: list[dict] = []
+            self.in_video = 0
+            self.in_note = 0
+            self.current: dict | None = None
+            self.feed((site / "index.html").read_text(encoding="utf-8"))
+
+        def handle_starttag(self, tag, attr_list):
+            attrs = dict(attr_list)
+            if tag == "video":
+                self.in_video += 1
+            if tag == "p" and "demo-note" in (attrs.get("class") or "").split():
+                self.in_note += 1
+            if tag == "a" and "href" in attrs:
+                self.current = {"href": attrs["href"], "text": "", "in_video": self.in_video > 0, "in_note": self.in_note > 0}
+                self.links.append(self.current)
+
+        def handle_endtag(self, tag):
+            if tag == "video":
+                self.in_video -= 1
+            if tag == "p" and self.in_note:
+                self.in_note -= 1
+            if tag == "a":
+                self.current = None
+
+        def handle_data(self, data):
+            if self.current is not None:
+                self.current["text"] += data
+
+    links = Links().links
+    mp4 = [a for a in links if a["href"].endswith("assets/video/nightcapster-demo.mp4")]
+    visible = [a for a in mp4 if not a["in_video"]]
+    fallback = [a for a in mp4 if a["in_video"]]
+    assert len(visible) == 1, f"{len(visible)} links to the video outside <video>"
+    assert visible[0]["text"].strip() == "Download the video"
+    assert visible[0]["in_note"], "the visible download link is not in the note under the video"
+    assert len(fallback) == 1 and fallback[0]["text"].strip() == "Download the video"
+    transcript = [a for a in links if a["href"].endswith("assets/video/transcript.txt")]
+    assert len(transcript) == 1 and transcript[0]["text"].strip() == "Read the transcript"
+    assert transcript[0]["in_note"] and not transcript[0]["in_video"]
+    note = (site / "index.html").read_text(encoding="utf-8").split('<p class="demo-note">', 1)[1].split("</p>", 1)[0]
+    assert note.index("(plain text).") < note.index(">Download the video</a> (MP4, about 15 MB).") \
+        < note.index("The video is one minute long and has sound and captions.")
 
 
 def test_no_other_page_has_a_video(site):

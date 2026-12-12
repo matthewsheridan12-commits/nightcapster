@@ -964,6 +964,36 @@ for (const path of pages) {
   await context.close();
 }
 
+// 9. The note under the demo video has a visible "Download the video" link. Tab from the top of
+// the page until it has focus, at every width in light and dark, and check it shows where it is.
+for (const colorScheme of ['light', 'dark']) {
+  for (const [view, viewport] of Object.entries(VIEWS)) {
+    const where = `home download link [${colorScheme}, ${view}]`;
+    const { context, page, problems } = await open({ viewport, colorScheme });
+    await page.goto(home, { waitUntil: 'load' });
+    const isDownload = 'a[href$="assets/video/nightcapster-demo.mp4"]:not(video *)';
+    const links = await page.locator(isDownload).evaluateAll(els => els.map(a => ({
+      text: a.textContent.trim(), inNote: !!a.closest('.demo-note') })));
+    let reached = null;
+    for (let i = 0; i < 80 && !reached; i += 1) {
+      await page.keyboard.press('Tab');
+      reached = await page.evaluate(selector => {
+        const el = document.activeElement;
+        if (!el.matches(selector) || !el.closest('.demo-note')) return null;
+        const style = getComputedStyle(el);
+        return { text: el.textContent.trim(), outline: style.outlineStyle, width: parseFloat(style.outlineWidth) };
+      }, isDownload);
+    }
+    const visible = reached !== null && await page.locator(`.demo-note ${isDownload}`).isVisible();
+    behavior(`the visible "Download the video" link under the video can be reached with Tab and shows where focus is [${colorScheme}, ${view}]`,
+      links.length === 1 && links[0].text === 'Download the video' && links[0].inNote &&
+      reached !== null && reached.text === 'Download the video' && visible && reached.outline !== 'none' && reached.width > 0,
+      `${JSON.stringify(links)} ${JSON.stringify(reached)} visible: ${visible}`);
+    for (const p of problems) fail(where, p);
+    await context.close();
+  }
+}
+
 await browser.close();
 server.close();
 
