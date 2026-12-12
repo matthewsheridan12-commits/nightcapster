@@ -9,6 +9,7 @@ This project uses simple versioning: the first number changes when the data form
 First public release.
 
 ### Added
+- Open data on the website: `data/providers.json` and `data/incidents.json`, JSON copies of [data/providers.yaml](data/providers.yaml) and [incidents/incidents.yaml](incidents/incidents.yaml) with the same field names and values, each with its source, dates, license and site address. A short "Download the data" note on the provider facts page and the incident library links them. An `llms.txt` file at the site root lists the guide pages, the JSON files, the method and corrections pages for AI assistants. No facts changed. [scripts/build_open_data.py](scripts/build_open_data.py) writes them, and the build stops if they are out of sync with the data files.
 - Plain-English [README](README.md), [CHECKLIST.md](CHECKLIST.md) for checking spending limits by hand, [METHODOLOGY.md](METHODOLOGY.md), [CORRECTIONS.md](CORRECTIONS.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 - [data/providers.yaml](data/providers.yaml) and generated [data/providers.md](data/providers.md): documented spending-limit facts for 14 providers (OpenAI, Anthropic, Google Gemini / Google Cloud, xAI, Perplexity, OpenRouter, Azure OpenAI / Microsoft Foundry, AWS Bedrock, Mistral, Groq, DeepSeek, Together AI, Fireworks AI, Replicate), each with sources and a last-verified date of 2026-12-06.
 - Five reported incidents in [incidents/](incidents/) with an index, [incidents.yaml](incidents/incidents.yaml).

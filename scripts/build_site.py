@@ -31,6 +31,7 @@ from markupsafe import Markup
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
+import build_open_data as open_data  # noqa: E402
 import build_providers_md as table  # noqa: E402
 import nc_data as data  # noqa: E402
 import nc_markdown as mdx  # noqa: E402
@@ -276,6 +277,7 @@ class Site:
         changes = self.build_changes(providers, incidents)
         self.build_documents()
         self.build_extras(changes)
+        open_data.write_outputs(self, incidents)
 
     def build_checklist(self) -> dict:
         source = "CHECKLIST.md"

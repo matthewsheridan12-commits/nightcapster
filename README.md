@@ -86,6 +86,8 @@ Once a week, [the doc watch](data/watch/README.md) reads every source page cited
 
 The site also has a page called [Wake-Up Call](site/templates/wake-up-call.html): see the bill you could wake up to. You pick a provider, your setup and a spend rate, and it shows the maximum possible charge after 1 hour, 24 hours and 48 hours before anything in the provider's documented controls stops spend, and which single setting shrinks the 48-hour figure the most. Every figure has a citation, and where the data gives no figure the page says unknown. It is a model of documented controls, not a prediction of a real bill, and not financial advice; [METHODOLOGY.md](METHODOLOGY.md#wake-up-call) explains how it works. The build also writes the calculator's inputs to `data/wake-up-call.json` on the site, free to download and reuse.
 
+The build also publishes the provider facts and the incident index as JSON on the site, `data/providers.json` and `data/incidents.json`, with the same field names and values as the data files, for people and tools that want to read them directly. An `llms.txt` file at the site root points AI assistants to the guide pages and these files.
+
 The site sets no cookies, loads nothing from other sites and sends nothing anywhere. The checklist page remembers your ticks in your own browser only. Wake-Up Call works everything out in your browser and saves nothing.
 
 ### Security
