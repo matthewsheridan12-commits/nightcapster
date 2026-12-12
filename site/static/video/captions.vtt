@@ -1,0 +1,70 @@
+WEBVTT
+
+00:00:00.150 --> 00:00:01.550
+Let me ask you something.
+
+00:00:01.900 --> 00:00:05.650
+If you set a $50 spending limit
+on your AI account,
+
+00:00:06.000 --> 00:00:07.700
+how much money can you spend?
+
+00:00:08.250 --> 00:00:09.700
+$50, right?
+
+00:00:10.300 --> 00:00:11.800
+Well, that depends.
+
+00:00:12.000 --> 00:00:15.250
+One small startup, spending
+about $180 a month,
+
+00:00:15.250 --> 00:00:19.700
+received a bill for over $82,000
+in 48 hours.
+
+00:00:19.950 --> 00:00:24.350
+I'm Matthew James Sheridan, and while
+building my own AI applications,
+
+00:00:24.700 --> 00:00:28.400
+I started looking into what actually
+happens when you reach your budget.
+
+00:00:28.600 --> 00:00:31.500
+Turns out, in some cases,
+you get an email.
+
+00:00:32.300 --> 00:00:33.700
+Well, that's great.
+
+00:00:34.000 --> 00:00:34.900
+I'm asleep.
+
+00:00:36.350 --> 00:00:37.950
+So I built NightCapster.
+
+00:00:38.250 --> 00:00:42.200
+You can check 14 AI providers,
+see what their documentation says,
+
+00:00:42.250 --> 00:00:46.850
+and use Wake-Up Call to calculate
+what you could potentially wake up owing.
+
+00:00:46.950 --> 00:00:49.500
+There's a simple checklist
+to help protect yourself.
+
+00:00:49.900 --> 00:00:51.300
+It's free. It's open source.
+
+00:00:51.350 --> 00:00:52.950
+There's nothing to install.
+
+00:00:53.750 --> 00:00:55.750
+And I don't want your API key.
+
+00:00:56.100 --> 00:00:58.400
+I just want you to get some sleep.
