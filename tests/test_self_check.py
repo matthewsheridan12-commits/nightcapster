@@ -44,11 +44,25 @@ def state(provider, check, answer) -> str:
 # ---------------------------------------------------------------------------
 # Every row of the four rule tables, on made-up entries.
 
-CAP = lambda word: entry(hard_cap__exists=word)                       # noqa: E731
-ALERTS = lambda value: entry(alert_only_budgets=value)                # noqa: E731
-RELOAD = lambda word: entry(auto_reload__status=word)                 # noqa: E731
-RAISE = lambda word: entry(automatic_limit_increases__status=word)    # noqa: E731
-LAG = lambda word: entry(enforcement_lag__status=word)                # noqa: E731
+def CAP(word):
+    return entry(hard_cap__exists=word)
+
+
+def ALERTS(value):
+    return entry(alert_only_budgets=value)
+
+
+def RELOAD(word):
+    return entry(auto_reload__status=word)
+
+
+def RAISE(word):
+    return entry(automatic_limit_increases__status=word)
+
+
+def LAG(word):
+    return entry(enforcement_lag__status=word)
+
 
 TABLE = [
     # Check "limit"
@@ -166,7 +180,10 @@ def test_evaluate_returns_the_four_verdicts_in_order():
 
 def test_reasons_say_what_the_rules_require():
     reasons = selfcheck.REASONS
-    reason = lambda p, c, a: reasons[selfcheck.check_verdict(p, c, a)["reason"]]   # noqa: E731
+
+    def reason(p, c, a):
+        return reasons[selfcheck.check_verdict(p, c, a)["reason"]]
+
     none = reason(CAP("yes"), "limit", "none")
     assert "not set a limit of your own" in none and "including any default, is quoted below" in none
     assert reason(RELOAD("optional"), "reload", "on") == (
