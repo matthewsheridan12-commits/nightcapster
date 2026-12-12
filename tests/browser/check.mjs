@@ -717,6 +717,206 @@ for (const path of pages) {
   }
 }
 
+// 7. $51 Self-Check: the page shows the verdicts the build worked out, quotes the data, and
+// keeps nothing. Every verdict is read from the build's own data script, never worked out here.
+{
+  const SELF = home + '51-self-check/';
+  const selfText = await readFile(join(SITE, 'assets', 'js', 'self-check-data.js'), 'utf8');
+  const selfData = JSON.parse(/window\.NIGHTCAPSTER_SELF_CHECK = (\{.*\});\s*$/s.exec(selfText)[1]);
+  const defaults = Object.fromEntries(selfData.checks.map(c => [c.id, c.default]));
+
+  // Choose a provider and answers, press the button, and read the report back.
+  const selfReport = (page, providerId, answers) => page.evaluate(({ providerId, answers }) => {
+    const fire = (el, type) => el.dispatchEvent(new Event(type, { bubbles: true }));
+    const pick = document.getElementById('self-provider');
+    pick.value = providerId;
+    fire(pick, 'change');
+    for (const [check, answer] of Object.entries(answers)) {
+      const box = document.getElementById(`self-${check}-${answer}`);
+      box.checked = true;
+      fire(box, 'change');
+    }
+    document.getElementById('self-form').requestSubmit();
+    return {
+      shown: !document.getElementById('self-results').hidden,
+      rows: [...document.querySelectorAll('#self-rows > li')].map(li => ({
+        check: li.dataset.check,
+        answer: li.dataset.answer,
+        state: li.dataset.state,
+        label: li.querySelector('.self-state-label').textContent,
+        answerText: li.querySelector('.self-answer').textContent,
+        reason: li.querySelector('.self-reason').textContent,
+        quotes: [...li.querySelectorAll('.self-quoted')].map(q => q.textContent),
+        checked: (li.querySelector('.self-checked time') || {}).getAttribute?.('datetime') ?? null,
+        links: [...li.querySelectorAll('.self-sources a')].map(a => a.getAttribute('href')),
+        reads: [...li.querySelectorAll('.self-sources time')].map(x => x.getAttribute('datetime')),
+        steps: li.querySelectorAll('.self-steps li').length,
+        confirmedNote: li.querySelectorAll('.self-confirmed-note').length,
+        order: [...li.children].map(c => c.className),
+      })),
+      byHand: [...document.querySelectorAll('#self-by-hand li')].map(li => li.textContent),
+      summary: document.getElementById('self-summary').textContent,
+      notice: (document.querySelector('#self-results [role="note"]') || {}).textContent,
+      focused: document.activeElement.id,
+    };
+  }, { providerId, answers });
+
+  // 7a. Every provider, every answer of every check (one check varied at a time).
+  {
+    const { context, page, problems } = await open();
+    await page.goto(SELF);
+    behavior('the self-check form shows when JavaScript is on', await page.locator('#self').isVisible());
+    behavior('the self-check summary is a live region', await page.locator('#self-summary[role="status"]').count() === 1);
+    let tried = 0;
+    let agree = 0;
+    const differ = [];
+    let quoted = 0;
+    const misquoted = [];
+    for (const p of selfData.providers) {
+      for (const check of selfData.checks) {
+        for (const answer of check.answers) {
+          const seen = await selfReport(page, p.id, { ...defaults, [check.id]: answer.id });
+          tried += 1;
+          const row = seen.rows.find(r => r.check === check.id);
+          const want = p.checks[check.id].verdicts[answer.id];
+          const ok = seen.shown && seen.rows.length === selfData.checks.length && row &&
+            row.state === want.state && row.label === selfData.states[want.state].label &&
+            row.answer === answer.id && row.answerText === `Your answer: ${answer.label}` &&
+            row.reason === selfData.reasons[want.reason] &&
+            (want.state === 'confirmed' ? row.steps === 0 && row.confirmedNote === 1 : row.steps === check.steps.length && row.confirmedNote === 0);
+          if (ok) agree += 1;
+          else if (differ.length < 3) differ.push(`${p.id} ${check.id}=${answer.id}: want ${want.state}, got ${row && row.state} "${row && row.label}"`);
+        }
+      }
+      // With the default answers: every row quotes the data, dates it and lists every source.
+      const seen = await selfReport(page, p.id, defaults);
+      const sources = p.sources.map(s => s.url).join(' ');
+      const reads = p.sources.map(s => s.accessed).join(' ');
+      const good = seen.rows.every(r => {
+        const info = p.checks[r.check];
+        const texts = info.quotes.length ? info.quotes.map(q => q.text) : ['The data file holds no text for this check.'];
+        return r.quotes.join('|') === texts.join('|') && r.checked === p.last_verified &&
+          r.links.join(' ') === sources && r.reads.join(' ') === reads &&
+          r.order.join(',') === 'self-row-title,self-answer,self-reason,self-data,self-change';
+      }) && seen.byHand.join('|') === p.verify_by_hand.join('|') && seen.notice === selfData.notice &&
+        seen.summary.includes(p.name);
+      if (good) quoted += 1;
+      else if (misquoted.length < 3) misquoted.push(p.id);
+    }
+    behavior('the self-check shows the state the build holds, for every provider and every answer',
+      tried > 0 && agree === tried, `${agree} of ${tried}. ${differ.join(' // ')}`);
+    behavior('every self-check row quotes the data word for word, with the checked-on date and every source',
+      quoted === selfData.providers.length, `${quoted} of ${selfData.providers.length}. ${misquoted.join(', ')}`);
+
+    // Changing anything hides the old report.
+    await selfReport(page, selfData.providers[0].id, defaults);
+    await page.locator(`label[for="self-reload-on"]`).click();
+    behavior('changing an answer hides the self-check report',
+      await page.locator('#self-results').isHidden() && (await page.locator('#self-summary').textContent()) === '');
+    await selfReport(page, selfData.providers[0].id, defaults);
+    await page.locator('#self-provider').selectOption(selfData.providers[1].id);
+    behavior('changing the provider hides the self-check report', await page.locator('#self-results').isHidden());
+
+    // No provider chosen: an error tied to the select, and focus on the select.
+    await page.locator('#self-provider').selectOption('');
+    await page.locator('#self-form button[type=submit]').click();
+    behavior('with no provider chosen, an error is tied to the select and focus moves to it',
+      await page.locator('#self-provider-error').isVisible() &&
+      (await page.locator('#self-provider').getAttribute('aria-describedby')) === 'self-provider-error' &&
+      await page.evaluate(() => document.activeElement.id) === 'self-provider' &&
+      await page.locator('#self-results').isHidden());
+
+    behavior('the self-check stores nothing in this browser',
+      await page.evaluate(() => window.localStorage.length + window.sessionStorage.length) === 0);
+    behavior('the self-check sets no cookies', (await context.cookies()).length === 0 && await page.evaluate(() => document.cookie) === '');
+    behavior('the self-check writes nothing to the address bar', page.url() === SELF);
+    for (const p of problems) fail('self-check', p);    // includes any request to another site
+    await context.close();
+  }
+
+  // 7b. The keyboard alone: choose, answer, press Enter, and land on the results heading.
+  for (const colorScheme of ['light', 'dark']) {
+    const { context, page, problems } = await open({ colorScheme });
+    await page.goto(SELF);
+    await page.locator('#self-provider').focus();
+    await page.keyboard.press('ArrowDown');
+    const picked = await page.locator('#self-provider').inputValue();
+    let outlines = true;
+    const stops = [];
+    for (let i = 0; i < 12; i += 1) {
+      await page.keyboard.press('Tab');
+      const s = await page.evaluate(() => ({ id: document.activeElement.id, type: document.activeElement.type,
+        name: document.activeElement.name, outline: getComputedStyle(document.activeElement).outlineStyle }));
+      if (s.outline === 'none') outlines = false;
+      stops.push(s);
+      if (s.type === 'submit') break;
+    }
+    // Tab moves group to group; arrows choose within a group.
+    const groups = stops.filter(s => s.type === 'radio').map(s => s.name);
+    await page.locator('#self-limit-unsure').focus();
+    await page.keyboard.press('ArrowUp');
+    const arrowed = await page.locator('#self-limit-none').isChecked();
+    await page.locator('#self-form button[type=submit]').focus();
+    await page.keyboard.press('Enter');
+    const landed = await page.evaluate(() => {
+      const el = document.activeElement;
+      const style = getComputedStyle(el);
+      return { id: el.id, outline: style.outlineStyle, width: parseFloat(style.outlineWidth) };
+    });
+    behavior(`the self-check works from the keyboard alone and focus lands on the results heading [${colorScheme}]`,
+      picked !== '' && outlines && groups.join(',') === selfData.checks.map(c => `self-${c.id}`).join(',') && arrowed &&
+      landed.id === 'self-results-title' && landed.outline !== 'none' && landed.width > 0 &&
+      await page.locator('#self-results').isVisible(),
+      `${picked} ${groups.join(',')} ${arrowed} ${JSON.stringify(landed)}`);
+    for (const p of problems) fail(`self-check keyboard [${colorScheme}]`, p);
+    await context.close();
+  }
+
+  // 7c. Accessibility scan, with nothing chosen and with a report showing: no violations and
+  // nothing left undecided on this page. Reflow down to 320 px.
+  for (const colorScheme of ['light', 'dark']) {
+    for (const [view, viewport] of Object.entries(VIEWS)) {
+      for (const withReport of [false, true]) {
+        const where = `51-self-check/${withReport ? ' with a report' : ''} [${colorScheme}, ${view}]`;
+        const { context, page, problems } = await open({ viewport, colorScheme });
+        await page.goto(SELF);
+        if (withReport) {
+          const p = selfData.providers.find(e => Object.values(e.checks).some(c => c.verdicts.hard?.state === 'confirmed')) || selfData.providers[0];
+          await selfReport(page, p.id, { ...defaults, limit: 'none', reload: 'off' });
+        }
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        if (overflow > 0) fail(where, `page scrolls sideways by ${overflow}px`);
+        if (view !== 'narrow') {
+          const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+          report.scans += 1;
+          report.violations += results.violations.length;
+          report.incomplete += results.incomplete.length;
+          for (const v of results.violations) fail(where, `${v.id} (${v.impact}): ${v.help}; first: ${v.nodes[0].target.join(' ')}`);
+          for (const v of results.incomplete) fail(where, `axe could not decide ${v.id}; first: ${v.nodes[0].target.join(' ')}`);
+        }
+        for (const p of problems) fail(where, p);
+        await context.close();
+      }
+    }
+  }
+
+  // 7d. Without JavaScript: the form is hidden, and the notice, the three meanings, the four
+  // checks and the table of every provider are there.
+  {
+    const { context, page, problems } = await open({ javaScriptEnabled: false });
+    await page.goto(SELF);
+    const main = await page.locator('main').innerText();
+    behavior('the self-check form stays hidden without JavaScript', await page.locator('#self').isHidden());
+    behavior('the self-check notice, the three meanings and the four checks show without JavaScript',
+      main.includes(selfData.notice) && Object.values(selfData.states).every(s => main.includes(s.meaning)) &&
+      selfData.checks.every(c => main.includes(c.question)) && await page.locator('.self-notice').first().isVisible());
+    behavior('the self-check table shows every provider without JavaScript',
+      await page.locator('.self-table tbody tr:visible').count() === selfData.providers.length);
+    for (const p of problems) fail('self-check without JavaScript', p);
+    await context.close();
+  }
+}
+
 await browser.close();
 server.close();
 

@@ -108,6 +108,37 @@ If a later change to the data means these results no longer follow from sourced 
 - Taxes, credits, discounts, refunds and waivers are left out.
 - Nothing here is financial advice.
 
+## The $51 Self-Check
+
+The [$51 Self-Check](site/templates/self-check.html) is a page on the website built around one question: if my AI spending limit is $50, what happens when I try to spend $51? You pick a provider and answer four questions about your own settings. For each question the page shows one of three results, the reason, and what the data file says, with its sources and the date it was checked.
+
+**It is a self-check of your settings against published documentation, not a test of the provider.** It reads documentation and tests nothing. No one signs in to a provider, no key is asked for, no request is sent to any provider and nothing is charged. Everything is worked out in your browser, and nothing you choose is sent anywhere or saved.
+
+### The three results
+
+- **Confirmed** means your answer matches a protection the documentation describes. It means "matches the documentation", not "your account was checked": we have not looked at your account.
+- **At risk** means your answer describes a setup that, according to the documentation, does not stop spending at a limit you chose.
+- **Unknown or not verifiable** means the documentation we have does not let us say, or you answered that you are not sure. A field that is absent or recorded as "not documented" always gives this result. Not documented does not mean the provider lacks the feature.
+
+There is no overall result and nothing is added up: each check stands on its own.
+
+### The four checks and their rules
+
+Each check reads only the status words of the fields named here, in [data/providers.yaml](data/providers.yaml). Anything not listed gives Unknown or not verifiable. The rules are written once, in [scripts/nc_selfcheck.py](scripts/nc_selfcheck.py), and worked out for every provider and every answer when the site is built. The page only looks them up.
+
+1. **Spending limit** (reads `hard_cap.exists` and `alert_only_budgets`). A hard limit is Confirmed only where the hard cap's status is `yes`; with conditions, not documented, unverified or missing, it is Unknown. An alert that only notifies is At risk where the data records alert-only budgets (written as plain text, or with status `documented`), and Unknown where that is not documented, unverified or missing. "Nothing set" is At risk: you have not set a limit of your own, and the page quotes what the data records about the provider's limits, including any default.
+2. **Auto-reload** (reads `auto_reload.status`). Where the data records auto-reload as a setting (`on_by_default_in_prepaid_setup`, `optional` or `optional_default_not_documented`), "on" is At risk, because a refilled balance is not a spending limit, and "off" is Confirmed. Where it is `not_documented`, `not_applicable` or missing, every answer is Unknown.
+3. **Automatic increases** (reads `automatic_limit_increases.status`). Where increases are `documented`, "it can rise" is At risk and the other answers are Unknown. Where they are partly documented, not documented or missing, every answer is Unknown. This check never gives Confirmed.
+4. **Room for a delay** (reads `enforcement_lag.status`). Where a delay or overshoot is `documented` or `reported`, leaving room is Confirmed and leaving none is At risk. Where the status is `reported`, the page says the delay comes from news reporting, not the provider's own pages. Where it is not documented, unverified or missing, every answer is Unknown.
+
+"Not sure" is Unknown for every check.
+
+### Where the words come from
+
+Every sentence on the page that quotes a provider is copied from the data file, word for word, with line breaks and runs of spaces collapsed. The fixed sentences that explain a result name no provider and hold no figures or dates. Each result lists every source of the provider's entry and its read date, because the data file does not record which source page supports which field.
+
+The page reads documentation, and real behavior can differ from documentation. Independent tests of real provider behavior are planned. No date is promised.
+
 ## Limits of this work
 
 - We read documentation; real behavior can differ, and several incidents here involve limits that did not behave as customers expected. That is why the checklist asks you to use more than one layer of protection.

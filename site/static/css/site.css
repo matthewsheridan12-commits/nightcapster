@@ -313,6 +313,52 @@ input[type="radio"] { width: 1.5rem; height: 1.5rem; margin: 0.05rem 0 0; flex: 
 .wake-table td > :last-child { margin-bottom: 0; }
 .wake-table ul { margin: 0.4rem 0 0; padding-left: 1.1em; }
 
+/* $51 Self-Check. A state is told by its words; the chip's shape and border style differ too,
+   so that nothing rests on color. */
+.js .self.needs-js { display: block; }
+@media (scripting: enabled) {
+  .self.needs-js { display: block; }
+}
+.self-hero h1 { margin-bottom: 0.2em; }
+.self-notice { margin-bottom: 1rem; font-weight: 650; }
+.self-planned { max-width: var(--measure); }
+.self-states { margin: 0 0 2rem; max-width: var(--measure); }
+.self-states div { padding: 0.6rem 0; border-top: 1px solid var(--rule); }
+.self-states dd { margin: 0.3rem 0 0; }
+.self-state { display: inline-block; padding: 0.05rem 0.55rem; border: 2px solid var(--ink); border-radius: 4px; background: var(--surface); color: var(--ink); font-family: var(--sans); font-size: 0.95rem; font-weight: 650; line-height: 1.5; }
+.self-state-confirmed { border-style: solid; border-radius: 999px; }
+.self-state-at-risk { border-style: double; border-width: 4px; border-radius: 0; }
+.self-state-unknown { border-style: dashed; }
+.self-form { display: grid; gap: 1.5rem; margin: 1.5rem 0 1rem; padding: clamp(1.1rem, 3vw, 1.75rem); background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; }
+.self-check { margin: 0; }
+.self-go { margin: 0; }
+.self-summary { font-family: var(--serif); font-size: 1.15rem; font-weight: 700; max-width: var(--measure); }
+.self-summary:empty { display: none; }
+.self-results { margin-bottom: 3.5rem; }
+.self-results > h2 { margin-top: 1rem; width: fit-content; max-width: 100%; }
+.self-results h2:focus { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
+.self-results h2:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
+.self-rows { list-style: none; padding: 0; margin: 1.5rem 0 2rem; display: grid; gap: 1.25rem; }
+.self-row { margin: 0; min-width: 0; padding: clamp(1.1rem, 3vw, 1.5rem); background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; max-width: 52rem; }
+.self-row-title { margin-top: 0; }
+.self-reason { max-width: var(--measure); }
+.self-data h4, .self-change h4 { font-family: var(--sans); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 1.25rem 0 0.5rem; }
+.self-quote { margin: 0 0 0.75rem; padding: 0.5rem 0 0.5rem 1rem; border-left: 3px solid var(--rule-strong); max-width: var(--measure); }
+.self-quote p { margin: 0; }
+.self-field { font-size: 0.85rem; color: var(--muted); }
+.self-words code, .self-field code { overflow-wrap: anywhere; }
+.self-change { border-top: 1px solid var(--rule); margin-top: 1rem; padding-top: 0.25rem; }
+.self-confirmed-note { padding-top: 0.9rem; margin-bottom: 0; }
+.self-steps li + li { margin-top: 0.5em; }
+.self-by-hand { max-width: var(--measure); }
+.self-table th, .self-table td { padding: 0.55rem 0.45rem; overflow-wrap: anywhere; hyphens: auto; }
+.self-table th[scope="col"] { text-transform: none; letter-spacing: 0; font-size: 0.85rem; }
+.self-table th[scope="row"] { text-transform: none; letter-spacing: 0; font-size: 0.95rem; color: var(--ink); }
+.self-table th[scope="row"] .read { display: block; font-weight: 400; }
+.self-table time { white-space: normal; }
+.self-home { color: var(--night-ink); max-width: var(--measure); margin-top: 1.5rem; }
+.home-wake .self-home-link { color: var(--night-ink); }
+
 /* Footer */
 .site-footer { border-top: 1px solid var(--rule); padding-block: 2rem 3rem; font-size: 0.95rem; color: var(--muted); }
 .site-footer p { max-width: 60rem; }
@@ -347,4 +393,9 @@ input[type="radio"] { width: 1.5rem; height: 1.5rem; margin: 0.05rem 0 0; flex: 
   input[type="checkbox"] { appearance: none; -webkit-appearance: none; border: 1.5pt solid #000; border-radius: 2pt; width: 12pt; height: 12pt; }
   input[type="checkbox"]:checked { background: #000; box-shadow: inset 0 0 0 2pt #fff; }
   .task input:checked + label { color: #000; }
+}
+
+@media print {
+  .self-row { break-inside: avoid; }
+  .self-state { border-color: #000; }
 }

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="hero self-hero">
+  <div class="wrap">
+    <h1>{{ heading }}</h1>
+    <p class="tagline">{{ question }}</p>
+    <p class="lede">Answer four questions about your own settings. The page compares your answers with the provider’s own documentation and shows where every statement comes from.</p>
+    <p class="status-line">
+      Dataset version {{ dataset.version }} ({{ dataset.date.isoformat() }}).
+      Facts last verified <time datetime="{{ dataset.verified_on.isoformat() }}">{{ dataset.verified_on.isoformat() }}</time>.
+    </p>
+  </div>
+</section>
+
+<div class="wrap page">
+  <p class="notice self-notice" role="note">{{ notice }}</p>
+  <p class="self-planned">{{ planned }}</p>
+  <p class="self-planned">{{ no_secrets }}</p>
+
+  <section aria-labelledby="self-states-title">
+    <h2 id="self-states-title">What the three results mean</h2>
+    <dl class="self-states">
+      {% for key, label, meaning in states %}
+      <div><dt><span class="self-state self-state-{{ key | replace('_', '-') }}">{{ label }}</span></dt><dd>{{ meaning }}</dd></div>
+      {% endfor %}
+    </dl>
+  </section>
+
+  <noscript><p class="notice">The self-check form on this page needs JavaScript. With JavaScript off, this page still explains each check below and shows what the data says for every provider.</p></noscript>
+
+  <div class="self needs-js" id="self" data-checklist-url="{{ url('checklist/') }}" data-providers-url="{{ url('providers/') }}">
+    <form id="self-form" class="self-form" novalidate>
+      <div class="field">
+        <label for="self-provider">Provider</label>
+        <select id="self-provider" autocomplete="off">
+          <option value="">Choose a provider</option>
+          {% for id, name in choices %}
+          <option value="{{ id }}">{{ name }}</option>
+          {% endfor %}
+        </select>
+        <p class="error" id="self-provider-error" hidden>Choose a provider before you show the self-check.</p>
+      </div>
+
+      {% for check in checks %}
+      <fieldset class="choice self-check" id="self-check-{{ check.id }}">
+        <legend>{{ check.question }}</legend>
+        {% for answer, label in check.answers %}
+        <div>
+          <input type="radio" name="self-{{ check.id }}" id="self-{{ check.id }}-{{ answer }}" value="{{ answer }}"{% if answer == check.default %} checked{% endif %}>
+          <label for="self-{{ check.id }}-{{ answer }}">{{ label }}</label>
+        </div>
+        {% endfor %}
+      </fieldset>
+      {% endfor %}
+
+      <p class="self-go"><button type="submit" class="primary">Show my self-check</button></p>
+    </form>
+
+    <p id="self-summary" class="self-summary" role="status"></p>
+
+    <section id="self-results" class="self-results" aria-labelledby="self-results-title" hidden>
+      <h2 id="self-results-title" tabindex="-1">Your self-check</h2>
+      <p class="notice self-notice" role="note">{{ notice }}</p>
+      <ol id="self-rows" class="self-rows"></ol>
+      <h3>Where to check these settings by hand</h3>
+      <ul id="self-by-hand" class="self-by-hand"></ul>
+      <p><a id="self-entry-link" href="{{ url('providers/') }}">The full entry on the provider facts page</a></p>
+      <p class="notice">{{ privacy }}</p>
+    </section>
+  </div>
+
+  <section class="prose" aria-labelledby="self-checks-title">
+    <h2 id="self-checks-title">The four checks</h2>
+    <p>Each check reads only the status words of the data fields it names in <a href="{{ cfg.repo_url }}/blob/{{ cfg.default_branch }}/data/providers.yaml">the data file</a>. A field that is missing, or a status word the rules do not list, always gives {{ states[2][1] }}.</p>
+    {% for check in checks %}
+    <h3 id="self-about-{{ check.id }}">{{ check.name }}</h3>
+    <p><strong>{{ check.question }}</strong> {{ check.about }}</p>
+    <ul>
+      {% for key, label, meaning in states %}
+      <li><span class="self-state self-state-{{ key | replace('_', '-') }}">{{ label }}</span>: {{ check.outcomes[key] }}</li>
+      {% endfor %}
+    </ul>
+    {% endfor %}
+    <p>Use more than one layer of protection: <a href="{{ url('checklist/') }}">the checklist</a> goes through each provider’s settings by hand. <a href="{{ url('method/') }}#{{ method_anchor }}">The method page explains the rules of this self-check</a>.</p>
+  </section>
+
+  <section aria-labelledby="self-table-title">
+    <h2 id="self-table-title">What the data says, provider by provider</h2>
+    <p class="section-lede">The status word the data file records for each field the checks read. The providers are in the order of the data file, not in order of merit.</p>
+    <section class="table-scroll" aria-label="Status words for hard caps, auto-reload, automatic increases and enforcement lag, by provider" tabindex="0">
+      <table class="self-table">
+        <thead>
+          <tr>
+            <th scope="col">Provider</th>
+            <th scope="col">Hard cap in the provider account</th>
+            <th scope="col">Auto-reload or top-up</th>
+            <th scope="col">Automatic limit or tier increases</th>
+            <th scope="col">Enforcement lag or overshoot</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <th scope="row">
+              <a href="{{ url('providers/') }}#{{ row.anchor }}">{{ row.name }}</a>
+              <span class="read">Last verified <time datetime="{{ row.last_verified.isoformat() }}">{{ row.last_verified.isoformat() }}</time></span>
+            </th>
+            <td><code>{{ row.cap }}</code> {{ row.cap_label }}</td>
+            <td><code>{{ row.reload }}</code> {{ row.reload_label }}</td>
+            <td><code>{{ row.increases }}</code> {{ row.increases_label }}</td>
+            <td><code>{{ row.lag }}</code></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    <p class="aside">The full text of every field, its sources and the dates they were read are on <a href="{{ url('providers/') }}">the provider facts page</a>.</p>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url('assets/js/self-check-data.js') }}" defer></script>
+<script src="{{ url('assets/js/self-check.js') }}" defer></script>
+{% endblock %}

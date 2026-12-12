@@ -35,6 +35,7 @@ import yaml
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import nc_data as data  # noqa: E402
+import nc_selfcheck as selfcheck  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -124,6 +125,8 @@ def llms_txt(root: pathlib.Path, cfg, incidents: list[dict]) -> str:
         f"- [Checklist]({base}checklist/): a step-by-step list for checking each AI provider's spending settings by hand.",
         f"- [Wake-Up Call]({base}wake-up-call/): a calculator of the maximum possible charge before a provider's "
         "documented controls stop spend. A model, not a prediction.",
+        f"- [{selfcheck.TITLE}]({base}{selfcheck.PATH}): four questions about your own settings, each compared "
+        "with the provider's own documentation. A self-check, not a test of the provider.",
         f"- [Provider facts]({base}providers/): what each provider's own documentation says about spending caps, "
         "alert-only budgets and auto-reload, with sources and dates.",
         f"- [Incident library]({base}incidents/): reported cases of runaway AI API bills, each linked to the reporting "
