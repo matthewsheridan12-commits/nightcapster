@@ -255,6 +255,9 @@ input[type="checkbox"] { width: 1.35rem; height: 1.35rem; margin: 0.15rem 0 0; f
 .tagline { font-family: var(--serif); font-size: clamp(1.25rem, 1rem + 1vw, 1.6rem); color: var(--night-link); margin-bottom: 1.25rem; }
 .hero-note { max-width: 38em; padding-left: 1rem; border-left: 3px solid var(--night-muted); color: var(--night-ink); }
 .moon { display: block; width: clamp(2.75rem, 9vw, 5.5rem); aspect-ratio: 1; margin-top: 0.4rem; border-radius: 50%; box-shadow: inset -0.28em 0.1em 0 0 var(--night-ink); font-size: clamp(2.75rem, 9vw, 5.5rem); }
+.demo-video { display: block; width: 100%; max-width: 60rem; height: auto; aspect-ratio: 16 / 9; background: var(--night); border: 1px solid var(--rule); border-radius: 4px; }
+.demo-video:focus-within { outline: 3px solid var(--focus); outline-offset: 3px; }
+.demo-note { max-width: var(--measure); color: var(--muted); }
 .home-wake { background: var(--night); color: var(--night-ink); border-bottom-color: var(--night-rule); }
 .home-wake .section-lede { color: var(--night-ink); }
 .home-wake .button.primary { background: var(--night-ink); color: var(--night); border-color: var(--night-ink); }

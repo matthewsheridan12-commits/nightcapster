@@ -1,0 +1,14 @@
+NightCapster demo video: transcript
+
+Let me ask you something. If you set a $50 spending limit on your AI account, how much money can you spend? $50, right? Well, that depends. One small startup, spending about $180 a month, received a bill for over $82,000 in 48 hours. I'm Matthew James Sheridan, and while building my own AI applications, I started looking into what actually happens when you reach your budget. Turns out, in some cases, you get an email. Well, that's great. I'm asleep. So I built NightCapster. You can check 14 AI providers, see what their documentation says, and use Wake-Up Call to calculate what you could potentially wake up owing. There's a simple checklist to help protect yourself. It's free. It's open source. There's nothing to install. And I don't want your API key. I just want you to get some sleep.
+
+On-screen text (not spoken):
+- A receipt reading "$50".
+- "About $180", labelled "Usual monthly bill", with the source line "Startup's reported charges after an API key theft / The Register, 3 March 2026".
+- $82,074.98 and later $82,314.44, labelled "In 48 hours", with the source line "Startup's reported charges after an API key theft / The Register, 3 March 2026".
+- NightCapster home page: "A free, open, dated, source-linked guide to keeping AI API bills under control, written for small organizations." "A setting called a \"budget\" is often only an alert."
+- Provider facts: "What the provider's docs say. 14 providers / Last verified 6 December 2026".
+- Wake-Up Call: "The bill you could wake up to. OpenAI API / $100 per hour / 48 hours. Spend alerts only: $4,800. Hard limit switched on: $50 plus an unknown overshoot." "Illustrative model of documented controls. Actual charges can vary."
+- Checklist: "Do this for every provider you use. Set a hard cap you can afford. Check your auto-reload settings. Can your cap rise by itself?" "Free. Open source. Nothing to install."
+- "No API keys to share."
+- End card: "NightCapster.org. Do the checklist tonight."

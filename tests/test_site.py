@@ -23,9 +23,11 @@ class Page(HTMLParser):
     def __init__(self, text: str) -> None:
         super().__init__()
         self.links: list[str] = []          # <a href>
-        self.loads: list[str] = []          # scripts, stylesheets, icons, images
+        self.loads: list[str] = []          # scripts, stylesheets, icons, images, posters, caption tracks
+        self.lazy: set[str] = set()         # video files that are not fetched until play (preload="none")
         self.ids: set[str] = set()
         self.tags: list[tuple[str, dict]] = []
+        self.in_lazy_video = False
         self.feed(text)
 
     def handle_starttag(self, tag, attr_list):
@@ -35,10 +37,22 @@ class Page(HTMLParser):
             self.ids.add(attrs["id"])
         if tag == "a" and "href" in attrs:
             self.links.append(attrs["href"])
-        if tag in ("script", "img", "source", "video", "audio", "iframe", "embed") and attrs.get("src"):
+        if tag in ("script", "img", "source", "video", "audio", "iframe", "embed", "track") and attrs.get("src"):
             self.loads.append(attrs["src"])
         if tag == "link" and attrs.get("rel") in ("stylesheet", "icon", "preload", "manifest") and attrs.get("href"):
             self.loads.append(attrs["href"])
+        if tag == "video" and attrs.get("poster"):
+            self.loads.append(attrs["poster"])
+        if tag == "video":
+            self.in_lazy_video = attrs.get("preload") == "none"
+            if self.in_lazy_video and attrs.get("src"):
+                self.lazy.add(attrs["src"])
+        if tag == "source" and attrs.get("src") and self.in_lazy_video:
+            self.lazy.add(attrs["src"])
+
+    def handle_endtag(self, tag):
+        if tag == "video":
+            self.in_lazy_video = False
 
 
 def html_files(site: pathlib.Path) -> list[pathlib.Path]:
@@ -113,7 +127,7 @@ def test_no_page_is_over_the_weight_limit(site):
     for path in html_files(site):
         page = parse(path)
         total = path.stat().st_size
-        for src in set(page.loads):
+        for src in set(page.loads) - page.lazy:    # a preload="none" video is fetched only on play
             if path.name == "404.html":
                 file = site / src[len(urlsplit(CONFIG["base_url"]).path):]
             else:
@@ -130,7 +144,9 @@ def test_nothing_is_loaded_from_another_site(site):
         for src in page.loads:
             assert not is_external(src), f"{path.relative_to(site)} loads {src}"
         for tag, attrs in page.tags:
-            assert tag not in ("iframe", "embed", "object", "video", "audio"), f"{path.relative_to(site)} has <{tag}>"
+            home_video = (tag == "video" and path == site / "index.html" and "controls" in attrs
+                          and attrs.get("preload") == "none" and "autoplay" not in attrs and "loop" not in attrs)
+            assert tag not in ("iframe", "embed", "object", "video", "audio") or home_video, f"{path.relative_to(site)} has <{tag}>"
             assert "style" not in attrs, f"{path.relative_to(site)}: inline style on <{tag}>"
             assert not any(name.startswith("on") for name in attrs), f"{path.relative_to(site)}: inline handler on <{tag}>"
             if tag == "script":
@@ -163,8 +179,8 @@ def test_scripts_send_nothing_and_set_no_cookies(site):
 
 
 def test_no_email_addresses_anywhere(site):
-    # The PNG and ICO images are binary; every text file is checked.
-    for path in sorted(p for p in site.rglob("*") if p.is_file() and p.suffix not in (".png", ".ico")):
+    # The PNG, ICO and JPEG images and the MP4 and WebP media are binary; every text file is checked.
+    for path in sorted(p for p in site.rglob("*") if p.is_file() and p.suffix not in (".png", ".ico", ".jpg", ".mp4", ".webp")):
         text = path.read_text(encoding="utf-8")
         assert "mailto:" not in text, path.relative_to(site)
         assert not re.search(r"[\w.+-]+@[\w-]+\.[\w.-]+", text), f"{path.relative_to(site)} has an email address"

@@ -230,8 +230,10 @@ for (const path of pages) {
   await page.keyboard.press('Enter');
   behavior('the skip link moves focus to the content', await page.evaluate(() => document.activeElement.id) === 'main');
   // Every link and control on the home page can be reached with Tab, and shows where it is.
-  const count = await page.locator('main, footer').locator('a[href], button, input, select, summary').count();
-  const reached = (await walk(page, 'home', count + 5)).length;
+  // The video's own controls are Tab stops too; they are checked in section 8. The download link
+  // inside <video> is fallback text that shows only where the browser cannot play the video.
+  const count = await page.locator('main, footer').locator(':is(a[href], button, input, select, summary):not(video *)').count();
+  const reached = (await walk(page, 'home', count + 5)).filter(r => r.tag !== 'video').length;
   behavior('every link after the skip link on the home page can be reached with Tab', reached === count, `${reached} of ${count}`);
   behavior('smooth scrolling is off when reduced motion is asked for',
     await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior) === 'auto');
@@ -915,6 +917,51 @@ for (const path of pages) {
     for (const p of problems) fail('self-check without JavaScript', p);
     await context.close();
   }
+}
+
+// 8. The demo video on the home page: native controls, captions, nothing fetched until play,
+// nothing from another site, and the controls can be reached with the keyboard.
+{
+  const { context, page, problems } = await open();
+  const requests = [];
+  page.on('request', r => requests.push(r.url()));
+  let videoBytes = 0;
+  page.on('response', async r => {
+    if (r.url().endsWith('.mp4')) videoBytes += Number(r.headers()['content-length'] ?? 0);
+  });
+  await page.goto(home, { waitUntil: 'load' });
+  await page.waitForTimeout(1500);
+  const video = page.locator('main video');
+  const attrs = await video.evaluate(v => ({
+    controls: v.hasAttribute('controls'), preload: v.getAttribute('preload'), playsinline: v.hasAttribute('playsinline'),
+    autoplay: v.hasAttribute('autoplay'), loop: v.hasAttribute('loop'), muted: v.hasAttribute('muted'), paused: v.paused,
+  }));
+  behavior('the home page has one video', await video.count() === 1);
+  behavior('the home page video has controls, preload="none" and playsinline, and does not play by itself',
+    attrs.controls && attrs.preload === 'none' && attrs.playsinline && !attrs.autoplay && !attrs.loop && !attrs.muted && attrs.paused,
+    JSON.stringify(attrs));
+  const track = await page.locator('main video track').evaluateAll(ts => ts.map(t => ({
+    kind: t.kind, srclang: t.srclang, isDefault: t.default, state: t.readyState, cues: t.track.cues ? t.track.cues.length : 0 })));
+  behavior('the home page video has one English captions track, on by default, that loads',
+    track.length === 1 && track[0].kind === 'captions' && track[0].srclang === 'en' && track[0].isDefault && track[0].state === 2 && track[0].cues > 0,
+    JSON.stringify(track));
+  const mp4 = requests.filter(u => u.endsWith('.mp4'));
+  behavior('loading the home page does not download the video before play is pressed',
+    mp4.length === 0 && videoBytes === 0, `${mp4.length} request(s) for the MP4, ${videoBytes} bytes`);
+  const away = requests.filter(u => !u.startsWith(origin));
+  behavior('the home page with the video makes no request to another site', away.length === 0, away.join(', '));
+  // Tab from the top of the page until focus is inside the video's controls.
+  let reachedVideo = false;
+  let outlined = false;
+  for (let i = 0; i < 80 && !reachedVideo; i += 1) {
+    await page.keyboard.press('Tab');
+    const state = await page.evaluate(() => ({ tag: document.activeElement.tagName.toLowerCase(),
+      outline: getComputedStyle(document.activeElement).outlineStyle }));
+    if (state.tag === 'video') { reachedVideo = true; outlined = state.outline !== 'none'; }
+  }
+  behavior('the video\'s controls can be reached with the keyboard, and show where focus is', reachedVideo && outlined);
+  for (const p of problems) fail('home video', p);
+  await context.close();
 }
 
 await browser.close();
