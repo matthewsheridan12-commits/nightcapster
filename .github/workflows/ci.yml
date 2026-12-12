@@ -39,6 +39,9 @@ jobs:
       - name: Build the site
         run: python scripts/build_site.py
 
+      - name: The open data files match the data files
+        run: python scripts/build_open_data.py --check
+
       - name: Tests (data agreement, site against data, links, page weight, doc watch)
         run: python -m pytest
 

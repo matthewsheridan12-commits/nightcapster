@@ -22,6 +22,8 @@ This map says where each feature lives, how to reach it and what to check when y
 | Page not found | `404.html` | [site/templates/404.html](site/templates/404.html) |
 | Sitemap and robots | `sitemap.xml`, `robots.txt` | [site/templates/sitemap.xml](site/templates/sitemap.xml), [scripts/build_site.py](scripts/build_site.py) |
 | Wake-Up Call data downloads | `data/wake-up-call.json`, `data/wake-up-call-examples.json` | [scripts/build_site.py](scripts/build_site.py) |
+| Open data downloads | `data/providers.json`, `data/incidents.json` | [scripts/build_open_data.py](scripts/build_open_data.py) |
+| llms.txt | `llms.txt` | [scripts/build_open_data.py](scripts/build_open_data.py) |
 | Site build | repo only | [scripts/build_site.py](scripts/build_site.py) |
 | Provider table generator | repo only | [scripts/build_providers_md.py](scripts/build_providers_md.py) |
 | Weekly doc watch | repo only | [scripts/doc_watch.py](scripts/doc_watch.py), [.github/workflows/doc-watch.yml](.github/workflows/doc-watch.yml) |
@@ -43,6 +45,7 @@ python3 -m pytest                         # data agreement, site against data, l
 
 - `python3 scripts/build_site.py --check` checks that the data files agree and writes nothing. `--out DIR` writes somewhere other than `_site/`, `--today YYYY-MM-DD` builds as if on that date, and `--watch-last-run YYYY-MM-DD` passes in the date of the newest doc watch run.
 - `python3 scripts/build_providers_md.py --check` exits with an error if [data/providers.md](data/providers.md) is out of date. CI runs it.
+- `python3 scripts/build_open_data.py --check` exits with an error if the built `data/providers.json` or `data/incidents.json` is out of sync with its YAML file, or if `llms.txt` is missing or has a link that does not resolve. The build itself runs the same check before it finishes.
 - To look at the built site: `python3 -m http.server --directory _site` (from [README.md](README.md)).
 - Browser checks need Node.js 22: `npm ci`, then `npx playwright install chromium`, then `npm test`. `npm test` runs `npm run html` (HTML validation of `_site/**/*.html`, configured in [.htmlvalidate.json](.htmlvalidate.json)) and `npm run browser` ([tests/browser/check.mjs](tests/browser/check.mjs)).
 - `npm run icons` redraws the PNG and ICO files in [site/static/](site/static/) from the SVG sources in [brand/](brand/).
@@ -142,6 +145,15 @@ Every section below has "Who can use it: anyone; there are no accounts" and "API
 - **Tests:** [tests/test_build.py](tests/test_build.py) (the page is built with every `##` heading of the file; the home page has the Security note and links to `security/`), [tests/test_site.py](tests/test_site.py) (no email addresses; no analytics markers in any built file).
 - **Gotchas:** Vulnerability reports go only through GitHub private vulnerability reporting on `repo_url`. Never add an email address: [tests/test_site.py](tests/test_site.py) fails on any `mailto:` or address in the built site, and this file is built into it.
 
+## Open data downloads and llms.txt
+
+- **What it does:** Publishes the provider facts and the incident index as JSON for people and tools, and a short `llms.txt` guide for AI assistants in the llmstxt.org format. Each JSON file holds the whole YAML file unchanged under `contents`, plus a wrapper: dataset name, source file path, the dataset version and dates (providers) or last-verified date (incidents), the data license as LICENSE states it (CC BY 4.0) with its URL, the site address from [site/config.yaml](site/config.yaml) and the file's own address. The provider facts page and the incident library each end with a short "Download the data" note linking their JSON file.
+- **How to reach it:** `data/providers.json`, `data/incidents.json`, `llms.txt`. The download notes are on `providers/` and `incidents/`.
+- **Web files:** [scripts/build_open_data.py](scripts/build_open_data.py), called at the end of `build` in [scripts/build_site.py](scripts/build_site.py); the notes are in [site/templates/providers.html](site/templates/providers.html) and [site/templates/incidents.html](site/templates/incidents.html). `llms.txt` links the guide pages, each incident page, the three JSON files, `method/`, `corrections/` and `security/`, and takes its summary from the README's bold first paragraph.
+- **Data / storage:** [data/providers.yaml](data/providers.yaml), [incidents/incidents.yaml](incidents/incidents.yaml), [README.md](README.md), [LICENSE](LICENSE), [site/config.yaml](site/config.yaml). Nothing is stored; the files are written on every build.
+- **Tests:** [tests/test_open_data.py](tests/test_open_data.py) (each JSON matches its YAML exactly, the wrappers, the llms.txt format and its links, the download notes, and that the check fails when a JSON file or llms.txt is out of sync).
+- **Gotchas:** The JSON files are generated into the built site only; do not add copies to the repository. If LICENSE changes its wording for the data license, update `DATA_LICENSE` in [scripts/build_open_data.py](scripts/build_open_data.py); a test compares the two. The incident JSON holds only what `incidents/incidents.yaml` holds, not the text of the incident pages.
+
 ## 404 page, sitemap, robots.txt and other build outputs
 
 - **What it does:** `404.html` is shown for any unknown address and links to every header page; it carries `noindex`. `sitemap.xml` lists every page. `robots.txt` allows everything and points at the sitemap.
@@ -232,6 +244,7 @@ Each page works without its script. [tests/test_site.py](tests/test_site.py) che
 | [tests/test_site.py](tests/test_site.py) | Links, page weight, no loads from other sites, CSP on every page, no cookies or requests, no email addresses, no analytics markers, readable without JavaScript, sitemap. |
 | [tests/test_brand.py](tests/test_brand.py) | Icons and social preview. |
 | [tests/test_wake_up_call.py](tests/test_wake_up_call.py) | The Wake-Up Call model and its export. |
+| [tests/test_open_data.py](tests/test_open_data.py) | The JSON copies of the data files, llms.txt, the download notes and the open data check. |
 | [tests/test_doc_watch.py](tests/test_doc_watch.py) | The doc watch, against [tests/fixtures/watch/](tests/fixtures/watch/). |
 | [tests/test_feature_map.py](tests/test_feature_map.py) | Every path linked in this map exists; every site template, workflow and issue form, and every route the build writes, is mentioned here. |
 | [tests/browser/check.mjs](tests/browser/check.mjs) | `npm run browser`: accessibility scan of every page in light and dark mode at desktop and phone width; works with JavaScript off; checklist ticks stay in this browser; Wake-Up Call figures match the build; no page talks to another site. |
