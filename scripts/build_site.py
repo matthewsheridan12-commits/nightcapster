@@ -35,6 +35,7 @@ import build_open_data as open_data  # noqa: E402
 import build_providers_md as table  # noqa: E402
 import nc_data as data  # noqa: E402
 import nc_markdown as mdx  # noqa: E402
+import nc_selfcheck as selfcheck  # noqa: E402
 import nc_wakeup as wakeup  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -126,6 +127,7 @@ class Site:
             "CHANGELOG.md": "changes/",
             "data/providers.md": "providers/",
             "site/templates/wake-up-call.html": "wake-up-call/",
+            "site/templates/self-check.html": selfcheck.PATH,
             "incidents/": "incidents/",
             "incidents/README.md": "incidents/",
         }
@@ -274,6 +276,7 @@ class Site:
         self.build_providers(providers)
         self.build_incidents(incidents)
         self.build_wake_up_call(providers, incidents)
+        self.build_self_check(providers)
         changes = self.build_changes(providers, incidents)
         self.build_documents()
         self.build_extras(changes)
@@ -351,6 +354,7 @@ class Site:
             facts=self.md(facts.body, source, "").html,
             about=self.md(about.body, source, "").html,
             security=self.md(security.body, source, "").html,
+            self_check={"title": selfcheck.TITLE, "path": selfcheck.PATH},
         )
 
     def build_providers(self, providers: list[dict]) -> None:
@@ -446,6 +450,45 @@ class Site:
             rows=[{**row, "anchor": anchors[row["id"]]} for row in wakeup.table_rows(export)],
             labels={"cap": table.CAP, "reload": table.RELOAD, "increase": table.AUTO},
             starts=starts,
+        )
+
+    def build_self_check(self, providers: list[dict]) -> None:
+        """The $51 Self-Check page.
+
+        Every verdict is worked out here, at build time, by scripts/nc_selfcheck.py, for every
+        provider and every answer. The page's script, assets/js/self-check-data.js, only looks
+        them up and shows them. No JSON download is published for this page.
+        """
+        export = selfcheck.build_export(self.providers)
+        self.write("assets/js/self-check-data.js",
+                   "// Built by scripts/build_site.py from data/providers.yaml, using scripts/nc_selfcheck.py.\n"
+                   "// Every verdict is worked out at build time. Do not edit by hand.\n"
+                   "window.NIGHTCAPSTER_SELF_CHECK = "
+                   + json.dumps(export, ensure_ascii=True, separators=(",", ":")) + ";\n")
+        method = self.read("METHODOLOGY.md")
+        _, body = mdx.title_and_body(method, "METHODOLOGY.md")
+        _, sections = mdx.split_sections(body)
+        mdx.find_section(sections, selfcheck.METHOD_SECTION, "METHODOLOGY.md")
+        rows = [{
+            "name": p["name"], "anchor": p["anchor"], "last_verified": p["last_verified"],
+            "cap": p["cap"]["exists"], "cap_label": p["cap_label"],
+            "reload": p["reload"]["status"], "reload_label": p["reload_label"],
+            "increases": p["increases"]["status"], "increases_label": p["increases_label"],
+            "lag": p["lag"]["status"],
+        } for p in providers]
+        self.page(
+            "self-check.html", selfcheck.PATH,
+            title=selfcheck.TITLE,
+            description=f"{selfcheck.QUESTION} Answer four questions about your own settings and compare them "
+                        "with the provider's own documentation. A self-check, not a test of the provider.",
+            heading=selfcheck.TITLE, question=selfcheck.QUESTION,
+            notice=selfcheck.NOTICE, planned=selfcheck.PLANNED, privacy=selfcheck.PRIVACY,
+            no_secrets=selfcheck.NO_SECRETS,
+            states=[(key, s["label"], s["meaning"]) for key, s in selfcheck.STATES.items()],
+            checks=[{**c, "default": selfcheck.default_answer(c)} for c in selfcheck.CHECKS],
+            choices=[(p["id"], p["name"]) for p in export["providers"]],
+            rows=rows,
+            method_anchor=mdx.slugify(selfcheck.METHOD_SECTION),
         )
 
     def build_changes(self, providers: list[dict], incidents: list[dict]) -> list[dict]:

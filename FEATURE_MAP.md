@@ -11,6 +11,7 @@ This map says where each feature lives, how to reach it and what to check when y
 | Home page | `` (the site root, `index.html`) | [README.md](README.md), [site/templates/home.html](site/templates/home.html) |
 | Checklist | `checklist/` | [CHECKLIST.md](CHECKLIST.md), [site/static/js/checklist.js](site/static/js/checklist.js) |
 | Wake-Up Call | `wake-up-call/` | [scripts/nc_wakeup.py](scripts/nc_wakeup.py), [site/static/js/wake-up-call.js](site/static/js/wake-up-call.js) |
+| $51 Self-Check | `51-self-check/` | [scripts/nc_selfcheck.py](scripts/nc_selfcheck.py), [site/templates/self-check.html](site/templates/self-check.html), [site/static/js/self-check.js](site/static/js/self-check.js) |
 | Provider facts | `providers/` | [data/providers.yaml](data/providers.yaml), [site/templates/providers.html](site/templates/providers.html) |
 | Incident library | `incidents/` | [incidents/incidents.yaml](incidents/incidents.yaml), [site/templates/incidents.html](site/templates/incidents.html) |
 | One incident | `incidents/<id>/` | [incidents/](incidents/), [site/templates/incident.html](site/templates/incident.html) |
@@ -94,6 +95,17 @@ Every section below has "Who can use it: anyone; there are no accounts" and "API
 - **Data / storage:** Figures are read from [data/providers.yaml](data/providers.yaml) and [incidents/incidents.yaml](incidents/incidents.yaml) at build time. The build writes `data/wake-up-call.json`, `data/wake-up-call-examples.json` and `assets/js/wake-up-call-data.js` into the site; the page loads the `.js` file (same content as the JSON) and never requests the JSON. The two JSON files are linked from the page as free downloads. The script saves nothing and uses no `localStorage`.
 - **Tests:** [tests/test_wake_up_call.py](tests/test_wake_up_call.py), and [tests/browser/check.mjs](tests/browser/check.mjs), which checks the browser gives the figures the build worked out.
 - **Gotchas:** A change to the arithmetic must be made in both [scripts/nc_wakeup.py](scripts/nc_wakeup.py) and [site/static/js/wake-up-call.js](site/static/js/wake-up-call.js). Where the data has no figure the page says unknown. [METHODOLOGY.md](METHODOLOGY.md#wake-up-call) explains the method.
+
+## $51 Self-Check
+
+- **What it does:** Built around one question: if my AI spending limit is $50, what happens when I try to spend $51? You pick a provider and answer four questions about your own settings (spending limit, auto-reload, automatic increases, room for a delay). Each check shows one of three results, "Confirmed", "At risk" or "Unknown or not verifiable", with your answer, the reason, the data file's own words, the provider's last-verified date, every source of the entry with its read date, and what to change. Then the provider's "Where to check these settings by hand" lines. A self-check of your answers against published documentation, not a test of the provider: no keys, no calls to providers, no charges. No overall result, count or score.
+- **How to reach it:** `51-self-check/`; "Open the $51 Self-Check" in the Wake-Up Call band on the home page. Not in the header.
+- **Who can use it:** anyone; there are no accounts.
+- **Web files:** [site/templates/self-check.html](site/templates/self-check.html); built by `build_self_check` in [scripts/build_site.py](scripts/build_site.py) (line 455); the rules in [scripts/nc_selfcheck.py](scripts/nc_selfcheck.py) (`check_verdict` line 351, `evaluate` line 364, `build_export` line 445); [site/static/js/self-check.js](site/static/js/self-check.js) only looks verdicts up and builds the report with `createElement` and `textContent`. The home page link is in [site/templates/home.html](site/templates/home.html) (lines 47 and 48).
+- **API:** none.
+- **Data / storage:** Reads [data/providers.yaml](data/providers.yaml) at build time. The build writes `assets/js/self-check-data.js` (`window.NIGHTCAPSTER_SELF_CHECK`): the checks, the three results and their meanings, the fixed reasons and steps, and for each provider the quoted texts, sources with read dates, `verify_by_hand` lines, `last_verified` and the verdict for every answer of every check. No JSON download. The script stores nothing (no `localStorage`, `sessionStorage`, cookies or address-bar parameters) and makes no requests. The page needs the "The $51 Self-Check" section of [METHODOLOGY.md](METHODOLOGY.md#the-51-self-check), or the build stops.
+- **Tests:** [tests/test_self_check.py](tests/test_self_check.py) (every row of the rule tables on small made-up entries, every real provider against a separate lookup, quoted text, dates and sources for every provider and answer, the page's notices and wording, the select and the form), [tests/browser/check.mjs](tests/browser/check.mjs) (each answer shows the state the build holds, for every provider; changing an answer hides the report; focus moves to the results heading; nothing stored, no requests to other sites; the page without JavaScript).
+- **Gotchas:** There is one set of rules, in Python; do not add verdict logic to the script. The "$50" and "$51" are `LIMIT` and `OVER` in [scripts/nc_selfcheck.py](scripts/nc_selfcheck.py), because a template may not hold a typed amount. The fixed sentences may not name a provider or hold a digit, a dollar sign or a date; a test checks. A status word the rules do not list gives "Unknown or not verifiable", never an error.
 
 ## Provider facts
 
@@ -195,6 +207,7 @@ Every section below has "Who can use it: anyone; there are no accounts" and "API
 | [scripts/nc_data.py](scripts/nc_data.py) | Loads and cross-checks the data files, the config, the changelog and the watch records. |
 | [scripts/nc_markdown.py](scripts/nc_markdown.py) | The Markdown renderer and link mapping used for every page. |
 | [scripts/nc_wakeup.py](scripts/nc_wakeup.py) | The Wake-Up Call model and its exported inputs. |
+| [scripts/nc_selfcheck.py](scripts/nc_selfcheck.py) | The $51 Self-Check: its questions, its verdict rules, its fixed sentences and the export its page reads. |
 | [scripts/doc_watch.py](scripts/doc_watch.py) | The weekly doc watch. |
 | [scripts/make_icons.mjs](scripts/make_icons.mjs) | `npm run icons`: draws the PNG and ICO files from [brand/](brand/). |
 
@@ -206,6 +219,8 @@ Every section below has "Who can use it: anyone; there are no accounts" and "API
 | [site/static/js/providers.js](site/static/js/providers.js) | `providers/` | none | none |
 | [site/static/js/wake-up-call.js](site/static/js/wake-up-call.js) | `wake-up-call/` | none | none |
 | `assets/js/wake-up-call-data.js` (written by the build) | `wake-up-call/` | none | none |
+| [site/static/js/self-check.js](site/static/js/self-check.js) | `51-self-check/` | none | none |
+| `assets/js/self-check-data.js` (written by the build) | `51-self-check/` | none | none |
 
 Each page works without its script. [tests/test_site.py](tests/test_site.py) checks that no script makes requests or sets cookies.
 
@@ -244,6 +259,7 @@ Each page works without its script. [tests/test_site.py](tests/test_site.py) che
 | [tests/test_site.py](tests/test_site.py) | Links, page weight, no loads from other sites, CSP on every page, no cookies or requests, no email addresses, no analytics markers, readable without JavaScript, sitemap. |
 | [tests/test_brand.py](tests/test_brand.py) | Icons and social preview. |
 | [tests/test_wake_up_call.py](tests/test_wake_up_call.py) | The Wake-Up Call model and its export. |
+| [tests/test_self_check.py](tests/test_self_check.py) | The $51 Self-Check rules, its export and its page: every rule-table row, every provider and answer, quoted text, dates, sources, wording and the form. |
 | [tests/test_open_data.py](tests/test_open_data.py) | The JSON copies of the data files, llms.txt, the download notes and the open data check. |
 | [tests/test_doc_watch.py](tests/test_doc_watch.py) | The doc watch, against [tests/fixtures/watch/](tests/fixtures/watch/). |
 | [tests/test_feature_map.py](tests/test_feature_map.py) | Every path linked in this map exists; every site template, workflow and issue form, and every route the build writes, is mentioned here. |
