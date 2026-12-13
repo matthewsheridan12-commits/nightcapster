@@ -994,6 +994,23 @@ for (const colorScheme of ['light', 'dark']) {
   }
 }
 
+// 10. The demo video sits near the top of the home page: its section starts within one and a half
+// screens of the top, at desktop and phone width, and its poster loads from the site itself.
+for (const [view, viewport] of [['desktop', VIEWS.desktop], ['phone', VIEWS.phone]]) {
+  const { context, page, problems } = await open({ viewport });
+  let posterStatus = 0;
+  page.on('response', r => { if (r.url().endsWith('assets/video/poster.jpg')) posterStatus = r.status(); });
+  await page.goto(home, { waitUntil: 'load' });
+  const spot = await page.evaluate(() => ({
+    top: Math.round(document.querySelector('.home-video').getBoundingClientRect().top + window.scrollY),
+    afterHero: document.querySelector('.hero').nextElementSibling === document.querySelector('.home-video') }));
+  behavior(`the demo video section starts within one and a half screens of the top of the home page [${view}]`,
+    spot.afterHero && spot.top <= viewport.height * 1.5, `${spot.top}px down, ${viewport.height}px screen, directly after the hero: ${spot.afterHero}`);
+  behavior(`the demo video poster loads [${view}]`, posterStatus === 200, `HTTP ${posterStatus}`);
+  for (const p of problems) fail(`home video position [${view}]`, p);
+  await context.close();
+}
+
 await browser.close();
 server.close();
 
