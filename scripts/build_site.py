@@ -484,6 +484,7 @@ class Site:
             heading=selfcheck.TITLE, question=selfcheck.QUESTION,
             notice=selfcheck.NOTICE, planned=selfcheck.PLANNED, privacy=selfcheck.PRIVACY,
             no_secrets=selfcheck.NO_SECRETS,
+            currency_note=selfcheck.CURRENCY_NOTE,
             states=[(key, s["label"], s["meaning"]) for key, s in selfcheck.STATES.items()],
             checks=[{**c, "default": selfcheck.default_answer(c)} for c in selfcheck.CHECKS],
             choices=[(p["id"], p["name"]) for p in export["providers"]],

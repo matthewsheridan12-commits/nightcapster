@@ -41,6 +41,9 @@ NOTICE = ("This is a self-check of your settings against published documentation
 PLANNED = "Independent tests of real provider behavior are planned. No date is promised."
 PRIVACY = "Everything is worked out in your browser. Nothing you choose is sent anywhere or saved."
 NO_SECRETS = "Never paste a key, password or card number anywhere. This page never asks for one."
+CURRENCY_NOTE = (f"Amounts are in US dollars. If your account bills in another currency, read ${LIMIT} as your own "
+                f"limit and ${OVER} as just over it. Our facts come from each provider's English-language docs "
+                "and may not cover regional differences.")
 SOURCES_NOTE = ("The data file does not record which page supports which field, "
                 "so every source of the entry is listed.")
 

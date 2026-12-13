@@ -6,6 +6,8 @@ match what you see, look for the closest one, and tell us (see [CORRECTIONS.md](
 **This checklist asks you to look at settings and take screenshots. It never asks for an API key, password or card number.
 Do not share any of those with anyone, including us.** This is not legal, financial or security advice.
 
+Amounts are in US dollars.
+
 ## Words used here
 
 - **Hard cap (hard limit):** a setting that makes the provider *refuse new requests* after a dollar amount. This is the one that protects you.

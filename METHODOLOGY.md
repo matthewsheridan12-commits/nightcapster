@@ -114,6 +114,8 @@ The [$51 Self-Check](site/templates/self-check.html) is a page on the website bu
 
 **It is a self-check of your settings against published documentation, not a test of the provider.** It reads documentation and tests nothing. No one signs in to a provider, no key is asked for, no request is sent to any provider and nothing is charged. Everything is worked out in your browser, and nothing you choose is sent anywhere or saved.
 
+Amounts are in US dollars. If your account bills in another currency, read $50 as your own limit and $51 as just over it. Our facts come from each provider's English-language docs and may not cover regional differences.
+
 ### The three results
 
 - **Confirmed** means your answer matches a protection the documentation describes. It means "matches the documentation", not "your account was checked": we have not looked at your account.
