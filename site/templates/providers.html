@@ -5,6 +5,7 @@
     <h1>What the provider’s docs say</h1>
     <p class="lede">A record of what each provider’s own documentation says about spending limits. It is not a ranking, score or grade, and the providers are listed in the order of the data file, not in order of merit.</p>
     <p class="status-line">Dataset version {{ dataset.version }} ({{ dataset.date.isoformat() }}). Facts last verified <time datetime="{{ dataset.verified_on.isoformat() }}">{{ dataset.verified_on.isoformat() }}</time>. An entry older than {{ stale_after_days }} days is marked “re-verification due”.</p>
+    <p class="status-line">Amounts are in US dollars.</p>
   </header>
 
   <section class="prose" aria-labelledby="words">

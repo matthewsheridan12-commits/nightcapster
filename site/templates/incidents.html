@@ -5,6 +5,7 @@
     <h1>Incident library</h1>
     <div class="lede">{{ intro }}</div>
     <p class="status-line">{{ incidents | length }} incidents. Sources last verified <time datetime="{{ verified.isoformat() }}">{{ verified.isoformat() }}</time>. Newest report first.</p>
+    <p class="status-line">Amounts shown as $ are US dollars; A$ and AUD are Australian dollars.</p>
   </header>
   <ol class="cards incident-list">
     {% for inc in incidents %}
