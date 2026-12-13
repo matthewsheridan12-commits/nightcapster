@@ -55,12 +55,16 @@ def test_the_video_has_english_captions_on_by_default(site):
     assert file.read_text(encoding="utf-8").startswith("WEBVTT")
 
 
-def test_the_video_section_comes_just_before_the_wake_up_call_band(site):
+def test_the_video_section_comes_directly_after_the_hero(site):
     text = (site / "index.html").read_text(encoding="utf-8")
-    video, wake = text.find('class="band home-video"'), text.find('class="band home-wake"')
-    assert 0 < video < wake
-    between = text[video:text.rfind("<section", 0, wake)]
-    assert "<section" not in between, "another section sits between the video and Wake-Up Call"
+    hero, video = text.find('<section class="hero">'), text.find('<section class="band home-video"')
+    wake = text.find('<section class="band home-wake"')
+    assert 0 < hero < video < wake
+    hero_end = text.index("</section>", hero) + len("</section>")
+    assert "<section" not in text[hero_end:video], "another section sits between the hero and the video"
+    real = text.find('<section class="band" aria-labelledby="real">')
+    video_end = text.index("</section>", video) + len("</section>")
+    assert "<section" not in text[video_end:real] and video_end <= real, "the video is not followed by the incident cards"
 
 
 def test_the_transcript_and_the_download_link_resolve(site):
@@ -139,3 +143,12 @@ def test_the_policy_allows_the_site_own_media_and_nothing_more(site):
         directives = [d.strip() for d in policies[0].split(";")]
         assert "default-src 'none'" in directives
         assert "media-src 'self'" in directives
+
+
+def test_the_home_page_sections_are_in_this_order(site):
+    import re
+
+    text = (site / "index.html").read_text(encoding="utf-8")
+    sections = re.findall(r'<section class="([^"]*)"(?: aria-labelledby="([^"]*)")?>', text)
+    assert sections == [("hero", ""), ("band home-video", "demo"), ("band", "real"), ("band home-wake", "wake"),
+                        ("band", "why"), ("band", "docs"), ("band", "facts")]
