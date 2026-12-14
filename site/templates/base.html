@@ -35,7 +35,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap bar">
-    <a class="brand" href="{{ url('') }}"{% if not page_path %} aria-current="page"{% endif %}><img src="{{ url('assets/logo-mark.svg') }}" alt="" width="26" height="32">{{ cfg.site_name }}</a>
+    <a class="brand" href="{{ url('') }}"{% if not page_path %} aria-current="page"{% endif %}><img src="{{ url('assets/logo-mark.svg') }}" alt="" width="26" height="32"><span class="brand-word"><span class="brand-night">Night</span><span class="brand-capster">Capster</span></span></a>
     <nav aria-label="Main">
       <ul>
         {% for path, label in nav %}
