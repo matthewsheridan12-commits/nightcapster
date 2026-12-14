@@ -110,6 +110,27 @@ strong { font-weight: 650; }
 .site-header nav a:hover { color: var(--night-ink); border-bottom-color: var(--night-muted); }
 .site-header nav a[aria-current] { color: var(--night-ink); border-bottom-color: var(--night-ink); }
 
+/* Phones: center the brand and the menu, with a slightly larger logo and name.
+   Empty flex items end a row early, so the seven links form balanced centered
+   rows instead of leaving one link alone: three and four from 360px to 480px,
+   and two, three and two below 360px. */
+@media (max-width: 30rem) {
+  .site-header .bar { flex-direction: column; align-items: center; gap: 0.35rem; }
+  .brand { font-size: 1.5rem; }
+  .brand img { height: 2.5rem; }
+  .site-header nav { width: calc(100% + 1.5rem); margin-inline: -0.75rem; }
+  .site-header nav ul { justify-content: space-evenly; gap: 0 0.5rem; }
+  .site-header nav ul::after { content: ""; order: 1; flex-basis: 100%; height: 0; }
+  .site-header nav li:nth-child(n+4) { order: 2; }
+}
+
+@media (max-width: 22.4375rem) {
+  .site-header nav ul::after { order: 0; }
+  .site-header nav li:nth-child(n+3) { order: 1; }
+  .site-header nav li:nth-child(n+6) { order: 3; }
+  .site-header nav ul::before { content: ""; order: 2; flex-basis: 100%; height: 0; }
+}
+
 /* Home */
 .hero { background: var(--night); color: var(--night-ink); padding-block: clamp(2.5rem, 6vw, 5rem) clamp(2rem, 5vw, 4rem); }
 .hero h1 { max-width: 22em; font-size: clamp(1.9rem, 1.2rem + 3vw, 3.25rem); }
