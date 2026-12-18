@@ -7,7 +7,7 @@
   <link rel="alternate" type="text/html" href="{{ cfg.base_url }}changes/"/>
   <updated>{{ updated.isoformat() }}T00:00:00Z</updated>
   <author><name>{{ cfg.site_name }}</name></author>
-  <rights>{{ cfg.copyright_holder }}. Data and documentation CC BY 4.0.</rights>
+  <rights>{{ cfg.copyright_holder }} Data and documentation CC BY 4.0.</rights>
   {% for item in items %}
   <entry>
     <title>{{ item.title }}</title>

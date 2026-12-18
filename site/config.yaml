@@ -13,7 +13,8 @@ repo_url: "https://github.com/matthewsheridan12-commits/nightcapster"
 default_branch: "main"
 
 site_name: "NightCapster"
-copyright_holder: "Matthew James Sheridan and contributors"
+copyright_year: 2027
+copyright_holder: "AI Guidant Corp."
 
 # A provider entry older than this many days gets a "re-verification due" badge
 # (see METHODOLOGY.md, "Re-verification schedule").

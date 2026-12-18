@@ -61,6 +61,7 @@ class Config:
     repo_url: str
     default_branch: str
     site_name: str
+    copyright_year: int
     copyright_holder: str
     stale_after_days: int
 
@@ -88,6 +89,7 @@ def load_config(root: pathlib.Path) -> Config:
         repo_url=repo_url,
         default_branch=str(raw.get("default_branch", "main")),
         site_name=str(_need(raw, "site_name", where)),
+        copyright_year=int(_need(raw, "copyright_year", where)),
         copyright_holder=str(_need(raw, "copyright_holder", where)),
         stale_after_days=int(raw.get("stale_after_days", 90)),
     )
