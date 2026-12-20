@@ -277,6 +277,8 @@ def test_gone_is_broken_too(repo, pages):
 
 
 def test_dry_run_writes_nothing(repo, pages):
+    (repo / "data/watch/log.json").write_text(json.dumps({
+        "schema_version": 1, "last_recorded_run": None, "events": []}), encoding="utf-8")
     report = w.run(repo, TODAY, FakeFetcher(pages), dry_run=True, archive=archive_stub)
     assert {r["status"] for r in report["results"]} == {"recorded"}
     assert list((repo / "data/watch/sources").glob("*.json")) == []

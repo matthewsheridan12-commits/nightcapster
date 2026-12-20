@@ -420,6 +420,8 @@ def test_staleness_badge_follows_the_date(repo, tmp_path):
 def test_watch_records_show_on_the_site(repo, tmp_path):
     url = PROVIDERS["providers"][0]["sources"][0]["url"]
     watch = repo / "data/watch"
+    for recorded in (watch / "sources").glob("*.json"):
+        recorded.unlink()
     (watch / "sources/example.json").write_text(json.dumps({
         "url": url, "normalizer": 1, "hash": "0" * 64, "lines": [],
         "first_recorded": "2026-12-14", "last_changed": "2027-01-11"}), encoding="utf-8")
@@ -440,7 +442,14 @@ def test_watch_records_show_on_the_site(repo, tmp_path):
     assert feed.find(f"{ATOM}updated").text == "2027-01-11T00:00:00Z"
 
 
-def test_no_watch_run_is_said_plainly(site):
+def test_no_watch_run_is_said_plainly(repo, tmp_path):
+    watch = repo / "data/watch"
+    for recorded in (watch / "sources").glob("*.json"):
+        recorded.unlink()
+    (watch / "log.json").write_text(json.dumps({
+        "schema_version": 1, "last_recorded_run": None, "events": []}), encoding="utf-8")
+    site = tmp_path / "site"
+    assert build(repo, site) == 0
     assert "The doc watch has not recorded a run yet." in page_text(site / "changes/index.html")
     assert "has not recorded these source pages yet" in page_text(site / "providers/index.html")
 
