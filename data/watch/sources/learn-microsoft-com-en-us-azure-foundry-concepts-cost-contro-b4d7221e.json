@@ -1,7 +1,7 @@
 {
  "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/cost-controls",
  "normalizer": 1,
- "hash": "3b3fd90d1625dc7fa97570bea0392ea7f111d6ef5a3b7c83922468d92212b84a",
+ "hash": "5a294b2d0c105c0f883ee26a5f5274ccebd1ddf093d40220966a146071643952",
  "lines": [
   "7767c9410b",
   "0fbca05f6c",
@@ -117,7 +117,7 @@
   "b3ae088599",
   "1795fd8035",
   "02b4731d89",
-  "6fe2d88b25",
+  "72fef9294f",
   "796f18d623",
   "60364b91d4",
   "a3b50c4767",
@@ -220,5 +220,5 @@
   "d352052572"
  ],
  "first_recorded": "2026-12-15",
- "last_changed": null
+ "last_changed": "2026-12-21"
 }

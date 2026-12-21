@@ -1,5 +1,159 @@
 {
  "schema_version": 1,
- "last_recorded_run": "2026-12-15",
- "events": []
+ "last_recorded_run": "2026-12-21",
+ "events": [
+  {
+   "date": "2026-12-21",
+   "url": "https://help.openai.com/en/articles/8264644-how-can-i-set-up-prepaid-billing",
+   "title": "How can I set up prepaid billing? (OpenAI Help)",
+   "owners": [
+    "provider:openai"
+   ],
+   "archive_url": null
+  },
+  {
+   "date": "2026-12-21",
+   "url": "https://platform.claude.com/docs/en/api/rate-limits",
+   "title": "Rate limits and spend limits (Claude API docs)",
+   "owners": [
+    "provider:anthropic"
+   ],
+   "archive_url": null
+  },
+  {
+   "date": "2026-12-21",
+   "url": "https://platform.claude.com/docs/en/api/beta/organization/spend_limits",
+   "title": "Spend Limits API reference",
+   "owners": [
+    "provider:anthropic"
+   ],
+   "archive_url": null
+  },
+  {
+   "date": "2026-12-21",
+   "url": "https://support.claude.com/en/articles/8977456-how-do-i-pay-for-my-api-usage",
+   "title": "How do I pay for my API usage? (Claude Help)",
+   "owners": [
+    "provider:anthropic"
+   ],
+   "archive_url": "https://web.archive.org/web/20261221153332/https://support.claude.com/en/articles/8977456-how-do-i-pay-for-my-claude-api-usage"
+  },
+  {
+   "date": "2026-12-21",
+   "url": "https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps",
+   "title": "Cloud Billing: spend cap budgets",
+   "owners": [
+    "provider:google"
+   ],
+   "archive_url": null
+  },
+  {
+   "date": "2026-12-21",
+   "url": "https://docs.perplexity.ai/docs/resources/faq",
+   "title": "FAQ (Perplexity docs)",
+   "owners": [
+    "provider:perplexity"
+   ],
+   "archive_url": null
+  },
+  {
+   "date": "2026-12-21",
+   "url": "https://openrouter.ai/docs/faq",
+   "title": "FAQ (OpenRouter docs)",
+   "owners": [
+    "provider:openrouter"
+   ],
+   "archive_url": null
+  },
+  {
+   "date": "2026-12-21",
+   "url": "https://openrouter.ai/docs/api_reference/authentication",
+   "title": "Authentication and key credit limits",
+   "owners": [
+    "provider:openrouter"
+   ],
+   "archive_url": "https://web.archive.org/web/20261221153837/https://openrouter.ai/docs/api_reference/authentication"
+  },
+  {
+   "date": "2026-12-21",
+   "url": "https://openrouter.ai/docs/guides/best-practices/capping-shared-agent-keys",
+   "title": "Capping shared agent keys",
+   "owners": [
+    "provider:openrouter"
+   ],
+   "archive_url": null
+  },
+  {
+   "date": "2026-12-21",
+   "url": "https://openrouter.ai/docs/api/api-reference/credits/get-remaining-credits",
+   "title": "Get remaining credits (API reference)",
+   "owners": [
+    "provider:openrouter"
+   ],
+   "archive_url": null
+  },
+  {
+   "date": "2026-12-21",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/cost-controls",
+   "title": "Cost controls overview (preview), Microsoft Learn",
+   "owners": [
+    "provider:azure"
+   ],
+   "archive_url": "https://web.archive.org/web/20261221154127/https://learn.microsoft.com/en-us/azure/foundry/concepts/cost-controls"
+  },
+  {
+   "date": "2026-12-21",
+   "url": "https://learn.microsoft.com/en-us/azure/foundry/how-to/create-cost-controls",
+   "title": "Create and manage cost controls (preview), Microsoft Learn",
+   "owners": [
+    "provider:azure"
+   ],
+   "archive_url": null
+  },
+  {
+   "date": "2026-12-21",
+   "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-action-block-bedrock.html",
+   "title": "Blocking Amazon Bedrock usage with an AI budget (AWS)",
+   "owners": [
+    "provider:aws_bedrock"
+   ],
+   "archive_url": null
+  },
+  {
+   "date": "2026-12-21",
+   "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/create-ai-cost-budget.html",
+   "title": "Creating an AI cost budget (AWS)",
+   "owners": [
+    "provider:aws_bedrock"
+   ],
+   "archive_url": null
+  },
+  {
+   "date": "2026-12-21",
+   "url": "https://docs.mistral.ai/admin/billing-usage/limits",
+   "title": "Limits (Mistral docs)",
+   "owners": [
+    "provider:mistral"
+   ],
+   "archive_url": "https://web.archive.org/web/20261221154726/https://docs.mistral.ai/admin/billing-usage/limits"
+  },
+  {
+   "date": "2026-12-21",
+   "url": "https://docs.mistral.ai/admin/billing-usage/billing",
+   "title": "Billing (Mistral docs)",
+   "owners": [
+    "provider:mistral"
+   ],
+   "archive_url": null
+  },
+  {
+   "date": "2026-12-21",
+   "url": "https://docs.mistral.ai/api/endpoint/beta/admin/billing",
+   "title": "Beta Admin: billing endpoints (Mistral API reference)",
+   "owners": [
+    "provider:mistral"
+   ],
+   "archive_url": null
+  }
+ ]
 }

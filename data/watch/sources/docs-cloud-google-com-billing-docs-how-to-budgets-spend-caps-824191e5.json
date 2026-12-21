@@ -1,10 +1,10 @@
 {
  "url": "https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps",
  "normalizer": 1,
- "hash": "527fb6452e2d9edb609eb21e33933ef824808ea1bbbe762fbce4a7da12173a4b",
+ "hash": "ef77a0fb78c8c3c4b19ce20ef802ab3058bfacb6d7276beef0a8a70bf8c7cb51",
  "lines": [
   "1370cee18a",
-  "17b160e090",
+  "400b337997",
   "1878157391",
   "6e7ab8c448",
   "28a66c624f",
@@ -231,5 +231,5 @@
   "2bdac44547"
  ],
  "first_recorded": "2026-12-15",
- "last_changed": null
+ "last_changed": "2026-12-21"
 }
