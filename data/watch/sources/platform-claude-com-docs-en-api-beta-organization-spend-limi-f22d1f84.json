@@ -1,9 +1,10 @@
 {
  "url": "https://platform.claude.com/docs/en/api/beta/organization/spend_limits",
  "normalizer": 1,
- "hash": "575f548bd19f31ec584a0a4a59cccd43458b65daf5568ee0ef323869c710d19e",
+ "hash": "6a4a63d9289bbbd1c848870a222ffc1249d67b361d0c08d91c43e3ab9da0bbf9",
  "lines": [
   "cad921410a",
+  "fce7fec2a5",
   "3845725f02",
   "028853f7c7",
   "123e37809a",
@@ -15,7 +16,7 @@
   "321ae39fa5",
   "74e9256893",
   "13c208239c",
-  "0303e72140",
+  "b4cf84b570",
   "e5654b1e60",
   "d17d2d78d7",
   "5da69ade6e",
@@ -141,8 +142,10 @@
   "a6ec6439db",
   "7e11f29790",
   "85ab16e296",
-  "eda74fe966"
+  "eda74fe966",
+  "462e5fdcae",
+  "7f07330889"
  ],
  "first_recorded": "2026-12-15",
- "last_changed": null
+ "last_changed": "2026-12-21"
 }

@@ -1,7 +1,7 @@
 {
  "url": "https://docs.perplexity.ai/docs/resources/faq",
  "normalizer": 1,
- "hash": "5447494b0d755d658f8ec42ba5e2af6ec020264ebfff56dc09588cc6a2e7bdb2",
+ "hash": "8fb48c30be408e813535ccad4dd07907eea1a731005ed08d81c5c78aa83cde85",
  "lines": [
   "d17d2d78d7",
   "57946ba6da",
@@ -23,6 +23,7 @@
   "0b83284aee",
   "933ee565d7",
   "02e3e8083a",
+  "e53d13f423",
   "4730565d07",
   "8a21f9c9f0",
   "53cbfcf389",
@@ -100,5 +101,5 @@
   "c7a3f6fb07"
  ],
  "first_recorded": "2026-12-15",
- "last_changed": null
+ "last_changed": "2026-12-21"
 }
