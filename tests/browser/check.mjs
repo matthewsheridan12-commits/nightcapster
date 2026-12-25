@@ -1011,6 +1011,71 @@ for (const [view, viewport] of [['desktop', VIEWS.desktop], ['phone', VIEWS.phon
   await context.close();
 }
 
+// 11. The phone menu: one compact row until it is opened, then all the links with room to tap.
+// It works the same with JavaScript off, because the browser itself opens and closes it.
+for (const colorScheme of ['light', 'dark']) {
+  for (const [view, viewport] of [['phone', VIEWS.phone], ['narrow', VIEWS.narrow]]) {
+    const where = `phone menu [${colorScheme}, ${view}]`;
+    const { context, page, problems } = await open({ viewport, colorScheme });
+    await page.goto(home + 'providers/', { waitUntil: 'load' });
+    const button = page.getByRole('button', { name: 'Menu', exact: true });
+    const menu = page.locator('#site-menu');
+    // What a screen reader is told, read from the browser's own accessibility tree.
+    const cdp = await context.newCDPSession(page);
+    const expanded = async () => {
+      const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+      return nodes.find(n => n.role?.value === 'button' && n.name?.value === 'Menu')?.properties.find(p => p.name === 'expanded')?.value.value;
+    };
+    const row = await page.evaluate(() => {
+      const box = s => document.querySelector(s).getBoundingClientRect();
+      return { header: box('.site-header').height, brandRight: box('.brand').right, left: box('.menu-button').left, tall: box('.menu-button').height };
+    });
+    behavior(`${where}: closed, the header is one row with the name left and the button right`,
+      !await menu.isVisible() && await expanded() === false && row.header <= 72 && row.brandRight < row.left && row.tall >= 44, JSON.stringify(row));
+
+    await button.focus();
+    await page.keyboard.press('Enter');
+    const links = await menu.locator('a').evaluateAll(els => els.map(a => {
+      const r = a.getBoundingClientRect();
+      return { current: a.getAttribute('aria-current'), text: a.textContent, height: r.height, bottom: r.bottom };
+    }));
+    behavior(`${where}: Enter opens it, showing all seven links at least 44px tall and the current page marked`,
+      await menu.isVisible() && await expanded() === true && links.length === 7 && links.every(l => l.height >= 44 && l.bottom <= viewport.height) &&
+      links.filter(l => l.current === 'page').map(l => l.text).join() === 'Provider facts', JSON.stringify(links));
+    await scan(page, `${where}, open`);
+    await page.keyboard.press('Tab');
+    behavior(`${where}: Tab goes from the button to the first link`,
+      await page.evaluate(() => document.activeElement === document.querySelector('#site-menu a')));
+    await page.keyboard.press('Escape');
+    behavior(`${where}: Escape closes it and focus returns to the button`,
+      !await menu.isVisible() && await button.evaluate(el => el === document.activeElement));
+
+    await button.click();
+    await page.mouse.click(viewport.width / 2, viewport.height - 10);
+    behavior(`${where}: a tap outside closes it`, !await menu.isVisible());
+    await button.click();
+    await button.click();
+    behavior(`${where}: a second tap on the button closes it`, !await menu.isVisible());
+    await button.click();
+    await menu.getByRole('link', { name: 'Method' }).click();
+    await page.waitForURL('**/method/');
+    behavior(`${where}: a link goes to its page, with the menu closed`, !await menu.isVisible());
+    for (const p of problems) fail(where, p);
+    await context.close();
+  }
+}
+{
+  const { context, page } = await open({ viewport: VIEWS.phone, javaScriptEnabled: false });
+  await page.goto(home);
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  behavior('the phone menu opens without JavaScript', await page.locator('#site-menu a').first().isVisible());
+  await page.setViewportSize(VIEWS.desktop);
+  await page.goto(home);
+  behavior('on a desktop the links are in the header and there is no menu button',
+    await page.locator('#site-menu a').last().isVisible() && !await page.locator('.menu-button').isVisible());
+  await context.close();
+}
+
 await browser.close();
 server.close();
 

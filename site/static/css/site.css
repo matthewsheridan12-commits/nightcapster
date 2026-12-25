@@ -110,26 +110,40 @@ strong { font-weight: 650; }
 .site-header nav a:hover { color: var(--night-ink); border-bottom-color: var(--night-muted); }
 .site-header nav a[aria-current] { color: var(--night-ink); border-bottom-color: var(--night-ink); }
 
-/* Phones: center the brand and the menu, with a slightly larger logo and name.
-   Empty flex items end a row early, so the seven links form balanced centered
-   rows instead of leaving one link alone: three and four from 360px to 480px,
-   and two, three and two below 360px. */
-@media (max-width: 30rem) {
-  .site-header .bar { flex-direction: column; align-items: center; gap: 0.35rem; }
-  .brand { font-size: 1.5rem; }
-  .brand img { height: 2.5rem; }
-  .site-header nav { width: calc(100% + 1.5rem); margin-inline: -0.75rem; }
-  .site-header nav ul { justify-content: space-evenly; gap: 0 0.5rem; }
-  .site-header nav ul::after { content: ""; order: 1; flex-basis: 100%; height: 0; }
-  .site-header nav li:nth-child(n+4) { order: 2; }
+/* The links are a popover, so the browser itself opens and closes the phone menu: no script,
+   Escape and a tap outside close it, and the button reports expanded or collapsed. Where there
+   is room for the links on one row, they are laid out as a plain list and the button is gone.
+   A browser that does not know popovers always gets the plain list. */
+.menu-button { display: none; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.5rem 0.8rem; font-size: 1rem; color: var(--night-ink); border: 1px solid var(--night-muted); }
+.menu-button:hover { text-decoration: none; background: var(--night-rule); }
+.menu-icon { position: relative; width: 1.1rem; height: 0.8rem; border-block: 2px solid; }
+.menu-icon::before { content: ""; position: absolute; inset: calc(50% - 1px) 0 auto; border-top: 2px solid; }
+.site-header nav ul[popover] { position: static; width: auto; height: auto; overflow: visible; border: 0; background: none; color: inherit; }
+
+@media (max-width: 46rem) {
+  @supports selector(:popover-open) {
+    .site-header .bar { flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 0.5rem; height: 4rem; padding-block: 0; }
+    .brand { font-size: 1.4rem; }
+    .brand img { height: 2.25rem; }
+    .menu-button { display: inline-flex; }
+    .site-header nav ul[popover]:not(:popover-open) { display: none; }
+  }
 }
 
 @media (max-width: 22.4375rem) {
-  .site-header nav ul::after { order: 0; }
-  .site-header nav li:nth-child(n+3) { order: 1; }
-  .site-header nav li:nth-child(n+6) { order: 3; }
-  .site-header nav ul::before { content: ""; order: 2; flex-basis: 100%; height: 0; }
+  .brand { font-size: 1.2rem; gap: 0.45rem; }
+  .brand img { height: 2rem; }
 }
+
+/* The open menu, directly under the header, which is then 4rem tall and first on the page.
+   Not tied to a width: a phone can be turned sideways while the menu is open. */
+.site-header .bar:has(:popover-open) { align-items: center; height: 4rem; padding-block: 0; }
+.menu-button:has(+ :popover-open) { display: inline-flex; background: var(--night-rule); }
+.site-header nav ul:popover-open { display: block; position: absolute; inset: 4rem 0 auto; max-width: none; padding: 0.25rem 1.25rem 0.75rem; background: var(--night); color: var(--night-ink); border-block: 1px solid var(--night-rule); box-shadow: 0 1rem 1.5rem rgb(0 0 0 / 0.35); }
+.site-header nav ul:popover-open li + li { border-top: 1px solid var(--night-rule); }
+.site-header nav ul:popover-open a { display: flex; align-items: center; min-height: 3rem; padding: 0.5rem 0.75rem; font-size: 1.0625rem; border-bottom: 0; border-left: 3px solid transparent; }
+.site-header nav ul:popover-open a:hover { background: var(--night-rule); }
+.site-header nav ul:popover-open a[aria-current] { font-weight: 600; border-left-color: #F2B84B; }
 
 /* Home */
 .hero { background: var(--night); color: var(--night-ink); padding-block: clamp(2.5rem, 6vw, 5rem) clamp(2rem, 5vw, 4rem); }
