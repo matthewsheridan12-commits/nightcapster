@@ -37,7 +37,8 @@
   <div class="wrap bar">
     <a class="brand" href="{{ url('') }}"{% if not page_path %} aria-current="page"{% endif %}><img src="{{ url('assets/logo-mark.svg') }}" alt="" width="26" height="32"><span class="brand-word"><span class="brand-night">Night</span><span class="brand-capster">Capster</span></span></a>
     <nav aria-label="Main">
-      <ul>
+      <button class="menu-button" type="button" popovertarget="site-menu" aria-controls="site-menu"><span class="menu-icon" aria-hidden="true"></span>Menu</button>
+      <ul id="site-menu" popover>
         {% for path, label in nav %}
         <li><a href="{{ url(path) }}"{% if page_path == path %} aria-current="page"{% elif page_path.startswith(path) %} aria-current="true"{% endif %}>{{ label }}</a></li>
         {% endfor %}

@@ -177,9 +177,9 @@ Every section below has "Who can use it: anyone; there are no accounts" and "API
 
 ## Header navigation and footer
 
-- **What it does:** The header shows the site name and mark, then the `NAV` list in [scripts/build_site.py](scripts/build_site.py) (line 41): Checklist (`checklist/`), Wake-Up Call (`wake-up-call/`), Provider facts (`providers/`), Incidents (`incidents/`), What changed (`changes/`), Method (`method/`), Corrections (`corrections/`). The footer gives the dataset version and dates, the independence note with a link to `#about`, the "Did this help you or your business?" link, Report an error, Security (`security/`), Atom feed, source and data, Contribute, and the licenses.
+- **What it does:** The header shows the site name and mark, then the `NAV` list in [scripts/build_site.py](scripts/build_site.py) (line 41): Checklist (`checklist/`), Wake-Up Call (`wake-up-call/`), Provider facts (`providers/`), Incidents (`incidents/`), What changed (`changes/`), Method (`method/`), Corrections (`corrections/`). Up to 46rem wide (736px), the links sit behind a "Menu" button; the browser's own popover opens and closes it, so it needs no script. The footer gives the dataset version and dates, the independence note with a link to `#about`, the "Did this help you or your business?" link, Report an error, Security (`security/`), Atom feed, source and data, Contribute, and the licenses.
 - **Web files:** [site/templates/base.html](site/templates/base.html), [site/static/css/site.css](site/static/css/site.css).
-- **Tests:** [tests/test_site.py](tests/test_site.py) (basic page furniture, every internal link resolves), [tests/test_build.py](tests/test_build.py) (every footer has the "Did this help you?" link).
+- **Tests:** [tests/test_site.py](tests/test_site.py) (basic page furniture, every internal link resolves), [tests/test_build.py](tests/test_build.py) (every footer has the "Did this help you?" link), [tests/browser/check.mjs](tests/browser/check.mjs) (the phone menu opens, closes, is announced and has room to tap).
 
 ## Data files
 
@@ -264,7 +264,7 @@ Each page works without its script. [tests/test_site.py](tests/test_site.py) che
 | [tests/test_video.py](tests/test_video.py) | The home page demo video: its files, the player's attributes, captions, transcript, its place on the page and the `media-src` policy. |
 | [tests/test_doc_watch.py](tests/test_doc_watch.py) | The doc watch, against [tests/fixtures/watch/](tests/fixtures/watch/). |
 | [tests/test_feature_map.py](tests/test_feature_map.py) | Every path linked in this map exists; every site template, workflow and issue form, and every route the build writes, is mentioned here. |
-| [tests/browser/check.mjs](tests/browser/check.mjs) | `npm run browser`: accessibility scan of every page in light and dark mode at desktop and phone width; works with JavaScript off; checklist ticks stay in this browser; Wake-Up Call figures match the build; the home page video waits for play and its captions load; no page talks to another site. |
+| [tests/browser/check.mjs](tests/browser/check.mjs) | `npm run browser`: accessibility scan of every page in light and dark mode at desktop and phone width; works with JavaScript off; checklist ticks stay in this browser; Wake-Up Call figures match the build; the home page video waits for play and its captions load; the phone menu works by keyboard, tap and without JavaScript; no page talks to another site. |
 
 ## Repository-only documents and settings
 
