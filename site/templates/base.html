@@ -57,7 +57,7 @@
       {% if watch_last_run %}Doc watch last ran <time datetime="{{ watch_last_run.isoformat() }}">{{ watch_last_run.isoformat() }}</time>.{% else %}The doc watch has not recorded a run yet.{% endif %}
       Site built <time datetime="{{ today.isoformat() }}">{{ today.isoformat() }}</time>.
     </p>
-    <p>Independent. Not affiliated with any provider named here. Not legal, financial, security or professional advice. <a href="{{ url('') }}#about">Read the full note</a>.</p>
+    <p>Independent. Not affiliated with any provider named here. Not legal, financial, security or professional advice. AI makes mistakes. Double-check your results against your provider's live documentation. <a href="{{ url('') }}#about">Read the full note</a>.</p>
     <p>Did this help you or your business? <a href="{{ cfg.repo_url }}/issues/new?template=helped-me.yml">Please let me know</a>.</p>
     <ul class="footer-links">
       <li><a href="{{ url('corrections/') }}">Report an error</a></li>
