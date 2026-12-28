@@ -1,7 +1,7 @@
 {
  "url": "https://openrouter.ai/docs/api/api-reference/credits/get-remaining-credits",
  "normalizer": 1,
- "hash": "d3949110af08dab740b7427aa28f1266ed1c175e75f156509d8a90eb90c1ad04",
+ "hash": "f14280b930a0e880f969f7de25e31c0a5799506f2ed81d4b37e47cf11fa19369",
  "lines": [
   "da3765e1ea",
   "4401b9ff1e",
@@ -19,7 +19,7 @@
   "a292385212",
   "9061383b8e",
   "07bd62c129",
-  "e023a89b09",
+  "a7dcc7fbc6",
   "3a6eb0790f",
   "2958d416d0",
   "d0a3630555",
@@ -29,5 +29,5 @@
   "5766dd2113"
  ],
  "first_recorded": "2026-12-15",
- "last_changed": null
+ "last_changed": "2026-12-21"
 }

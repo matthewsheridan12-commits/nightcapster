@@ -1,7 +1,7 @@
 {
  "url": "https://openrouter.ai/docs/api_reference/authentication",
  "normalizer": 1,
- "hash": "643ca1172ff8e591092ae54da1770062887a72d7358a049bfe78ab93853fc015",
+ "hash": "bb8afccfe1d4ca616bf4b7735b0152abae842e3ced42f814f58096a08f5162d0",
  "lines": [
   "ab784eb6d4",
   "b6d2cb9b2c",
@@ -41,11 +41,11 @@
   "e328ee01b3",
   "c0c2de08a2",
   "b331c62e45",
-  "e5d870b6f3",
-  "4cdd5a60ce",
+  "5bba543590",
+  "38961f4d27",
   "2baf2c9992",
   "226238ef9a",
-  "33b6ca55d6",
+  "c86d383dac",
   "a69e5516d8",
   "e47021e001",
   "9e24d863da",
@@ -57,5 +57,5 @@
   "336764412d"
  ],
  "first_recorded": "2026-12-15",
- "last_changed": null
+ "last_changed": "2026-12-21"
 }
