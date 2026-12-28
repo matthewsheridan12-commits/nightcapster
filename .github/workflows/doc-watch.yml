@@ -105,19 +105,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          remote="https://github.com/${GITHUB_REPOSITORY}.git"
+          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           pending=false
-          if git ls-remote --exit-code --heads "$remote" "$BRANCH" >/dev/null 2>&1; then
+          if git -c http.https://github.com/.extraheader="$auth_header" ls-remote --exit-code --heads "$remote" "$BRANCH" >/dev/null 2>&1; then
             open=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base main --state open --json number --jq 'length')
             if [ "$open" -gt 0 ]; then
-              git fetch --quiet "$remote" "$BRANCH"
+              git -c http.https://github.com/.extraheader="$auth_header" fetch --quiet "$remote" "$BRANCH"
               git checkout FETCH_HEAD -- data/watch
               git branch --force pending-hashes FETCH_HEAD
               pending=true
               echo "Starting from the hashes in the open pull request."
             else
               echo "Branch ${BRANCH} is left over from a pull request that is no longer open. Removing it."
-              git push --quiet "$remote" --delete "$BRANCH"
+              git -c http.https://github.com/.extraheader="$auth_header" push --quiet "$remote" --delete "$BRANCH"
             fi
           fi
           echo "pending=${pending}" >> "$GITHUB_OUTPUT"
@@ -140,7 +141,8 @@ jobs:
             echo "No hash changed. Nothing to propose."
             exit 0
           fi
-          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          remote="https://github.com/${GITHUB_REPOSITORY}.git"
+          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           today=$(date -u +%F)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -167,7 +169,7 @@ jobs:
             exit 1
           fi
           git commit --quiet -m "Doc watch: update source page hashes (${today})"
-          git push --quiet "$remote" "HEAD:refs/heads/${BRANCH}"
+          git -c http.https://github.com/.extraheader="$auth_header" push --quiet "$remote" "HEAD:refs/heads/${BRANCH}"
 
           if [ "$PENDING" = "true" ]; then
             echo "Added the new hashes to the open pull request."
