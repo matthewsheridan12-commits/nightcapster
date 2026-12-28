@@ -1,7 +1,7 @@
 {
  "url": "https://openrouter.ai/docs/faq",
  "normalizer": 1,
- "hash": "c767baf4bc80ac000d8f6e82511d70624acad3a3f1d9440b635a9075c12e66ed",
+ "hash": "dd442985bbbe21d8f06a64e03a96b97dbf791774dca701c684d63b76af6ceaa6",
  "lines": [
   "831d0f72d2",
   "9a412a0961",
@@ -27,8 +27,8 @@
   "1e54e52735",
   "65b2e49878",
   "edde4a6b8c",
-  "6598e8e17c",
-  "48722d0e68",
+  "1d59df851f",
+  "6d4b4d70f8",
   "73b5826a63",
   "bfb0c340fd",
   "41a6c1e3a1",
@@ -87,7 +87,7 @@
   "79eacd130e",
   "c05aa763d8",
   "b8aec5b777",
-  "3accfcd5b9",
+  "61028a2a2a",
   "3ffe66276e",
   "92874e300c",
   "fdfa1db829",
@@ -98,5 +98,5 @@
   "21e76d83ef"
  ],
  "first_recorded": "2026-12-15",
- "last_changed": "2026-12-21"
+ "last_changed": "2026-12-28"
 }

@@ -1,7 +1,7 @@
 {
  "url": "https://platform.claude.com/docs/en/api/rate-limits",
  "normalizer": 1,
- "hash": "83cfd907b02d9703588b5ab3276156c08e9ea7a80edf6892e70439d7d03820b7",
+ "hash": "e13e192c837146c5d6b0dd26c59d3e3c51dc62031075e97804148f4d5036f478",
  "lines": [
   "dcc541424a",
   "7c647374df",
@@ -74,7 +74,7 @@
   "b0fba6c920",
   "17d31d5423",
   "87457cabb0",
-  "9243bbfe2c",
+  "1e013c207b",
   "b0fba6c920",
   "8dd96b9e9e",
   "5732268aa5",
@@ -86,7 +86,7 @@
   "66dbae68e4",
   "8dd96b9e9e",
   "5732268aa5",
-  "21d9760152",
+  "91717699c2",
   "b0fba6c920",
   "8dd96b9e9e",
   "5732268aa5",
@@ -145,8 +145,9 @@
   "47f58e6217",
   "883467c949",
   "3da567c8da",
-  "2dd63a7ad3",
+  "1b8003b29b",
   "a0feba4c62",
+  "42e737ba86",
   "4faa8f22e5",
   "52f5867f10",
   "d735b00eef",
@@ -223,5 +224,5 @@
   "7f07330889"
  ],
  "first_recorded": "2026-12-15",
- "last_changed": "2026-12-21"
+ "last_changed": "2026-12-28"
 }
