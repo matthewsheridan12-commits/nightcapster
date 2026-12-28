@@ -85,3 +85,19 @@ incidents:
     evidence: self_reported
     sources:
       - {title: "InfoQ, 16 Jul 2026", url: "https://www.infoq.com/news/2026/07/ai-agents-billing-guardrails/", accessed: "2026-12-06"}
+
+  - id: 2026-09-vertex-ai-76k-late-alert
+    file: 2026-09-vertex-ai-76k-late-alert.md
+    date_of_incident: "2026-09-28 to 2026-09-29"
+    date_reported: "2026-12-05"
+    provider: Google (Vertex AI on Google Cloud, Gemini 2.5 Flash)
+    amount: "C$75,951 in charges (about US$53,000, per BlockTempo); cash bill C$72,496, of which C$63,896 was still claimed"
+    amount_usd: 53000
+    amount_note: "BlockTempo states C$75,951 and gives about US$53,000 at the 5 Dec 2026 exchange rate (about 0.70 US dollars per Canadian dollar)."
+    usual_monthly_spend: "not stated (BlockTempo reported a C$286 monthly budget)"
+    victim_type: "Google Cloud developer who ran an overnight Vertex AI job (as reported by the account holder, covered by BlockTempo)"
+    cause: "As reported by the account holder and covered by BlockTempo (2026-12-05): an overnight Gemini 2.5 Flash batch job on Vertex AI ran up charges while the first cost-anomaly alert arrived 9 hours and 42 minutes late, against the 20 to 40 minutes in Google's documentation, and the 50%, 80% and 100% budget alerts did not arrive. The article does not say why the job used so much."
+    outcome: "As reported by the account holder and covered by BlockTempo (2026-12-05): Google declined an adjustment, the account was suspended in November 2026, and a letter from Google's collections department said the account would be restored only once the full balance, C$63,896, was paid."
+    evidence: self_reported
+    sources:
+      - {title: "BlockTempo (動區動趨), 5 Dec 2026", url: "https://www.blocktempo.com/vertex-ai-gemini-alert-late-bill-google-collections-spend-caps/", accessed: "2026-12-23"}
